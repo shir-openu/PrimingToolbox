@@ -2,6 +2,14 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before the prime was drawn inside a frame and kept on the screen for whole
+ *   frames. Until then the mask replaced it BEFORE the screen had shown it
+ *   whenever one frame was asked for, and one frame early in every other run;
+ *   and before every target came exactly once among the unrelated pairs (until
+ *   then one or two targets could be missing there while others came twice),
+ *   2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/1ba6b39/js/subliminal.js
+ *
  *   before the unrelated pairs were shuffled properly and the prime duration
  *   was measured rather than assumed, 2026-08-12
  *   https://github.com/shir-openu/PrimingToolbox/blob/da8061a/js/subliminal.js
@@ -138,7 +146,10 @@ window.Subliminal = {
     openedFromBuilder: false,
     awarenessTrials: [],
     frameRate: 60,           // Estimated monitor refresh rate
-    frameTime: 16.67         // Time per frame in ms
+    frameTime: 16.67,        // Time per frame in ms
+    frameGaps: [],           // the latest gaps between screen refreshes, ms - see watchFrames
+    frameWatch: 0,           // id of the running frame watch, 0 = none
+    paint: {}                // when each prime and its mask reached the screen - see watchPaint
   },
 
   /**
@@ -189,28 +200,155 @@ window.Subliminal = {
   },
 
   /**
-   * Estimate monitor refresh rate using requestAnimationFrame.
-   * Counts 60 frames and calculates Hz from elapsed time.
-   * Critical for accurate subliminal prime presentation.
+   * First estimate of the monitor refresh rate, at page load.
+   * (Kept under its old name; the work is done by watchFrames.)
    */
   estimateFrameRate: function() {
-    let frameCount = 0;
-    let startTime = performance.now();
-    const self = this;
+    this.watchFrames();
+  },
 
-    function countFrames(timestamp) {
-      frameCount++;
-      if (frameCount < 60) {
-        requestAnimationFrame(countFrames);
-      } else {
-        const elapsed = timestamp - startTime;
-        self.state.frameRate = Math.round(1000 / (elapsed / 60));
-        self.state.frameTime = 1000 / self.state.frameRate;
-        console.log('Subliminal: Estimated frame rate:', self.state.frameRate, 'Hz');
+  /**
+   * Watch the gaps between screen refreshes.
+   *
+   * WHY THIS REPLACED THE OLD ESTIMATE. The refresh rate used to be measured
+   * once, at page load, as the MEAN of 60 frames. A page that is still loading
+   * drops frames, so the mean could come out far too slow: a 60 Hz screen
+   * recorded as about 22 Hz. The number of frames for the prime was computed
+   * from that figure - round(33 / 45) = 1 - and nothing ever measured it again.
+   *
+   * Now the gaps are watched for as long as the task is open, and one refresh
+   * is taken to be the LOWER QUARTILE of the latest 60 gaps. A late or dropped
+   * frame can only make a gap longer (two refreshes instead of one), never
+   * shorter, so the short gaps are the true ones - the figure stays right as
+   * long as one frame in four comes on time.
+   *
+   * At page load it takes 60 gaps and stops; while the overlay is open it runs
+   * on, so each trial uses the gaps of the second before it.
+   */
+  watchFrames: function() {
+    if (this.state.frameWatch) return;
+    const self = this;
+    const id = this.state.frameWatch = (this._frameWatchSeq = (this._frameWatchSeq || 0) + 1);
+    let last = 0;
+    let seen = 0;
+
+    function tick(stamp) {
+      if (self.state.frameWatch !== id) return;       // stopped, or a newer watch took over
+      if (last) {
+        const gap = stamp - last;
+        if (gap > 1 && gap < 250) {                   // a hidden tab is not a slow screen
+          const gaps = self.state.frameGaps;
+          gaps.push(gap);
+          if (gaps.length > 60) gaps.shift();
+          seen++;
+          if (seen % 30 === 0) self.useFrameEstimate();
+        }
       }
+      last = stamp;
+      if (seen >= 60 && !self.isOpen()) {             // page load: a first estimate is enough
+        self.state.frameWatch = 0;
+        return;
+      }
+      requestAnimationFrame(tick);
     }
 
-    requestAnimationFrame(countFrames);
+    requestAnimationFrame(tick);
+  },
+
+  /** Stop watching the refresh gaps (results shown, overlay closed). */
+  stopFrameWatch: function() {
+    this.state.frameWatch = 0;
+  },
+
+  /** @returns {boolean} true while the subliminal overlay is on the screen */
+  isOpen: function() {
+    const overlay = document.getElementById('subliminal-overlay');
+    return !!(overlay && overlay.classList.contains('active'));
+  },
+
+  /**
+   * One refresh of this screen in ms: the lower quartile of the latest gaps.
+   * With fewer than 10 gaps there is nothing to go on yet and the last
+   * estimate stands (16.67 until the first one).
+   * @returns {number}
+   */
+  frameInterval: function() {
+    const gaps = this.state.frameGaps.slice().sort(function (a, b) { return a - b; });
+    if (gaps.length < 10) return this.state.frameTime;
+    return gaps[Math.floor((gaps.length - 1) / 4)];
+  },
+
+  /**
+   * Whole refreshes a duration becomes: the nearest number, never fewer than
+   * one, and the shorter of two equally near ones - the count showPrime's rule
+   * (replace at the first frame at least duration - half a refresh later) gives
+   * when every frame is on time.
+   * @param {number} ms - duration asked
+   * @param {number} frame - one refresh in ms
+   * @returns {number}
+   */
+  framesFor: function(ms, frame) {
+    return Math.max(1, Math.ceil(ms / frame - 0.5));
+  },
+
+  /** Put the current estimate where the setup screen and the saved rows read it. */
+  useFrameEstimate: function() {
+    const frame = this.frameInterval();
+    this.state.frameTime = frame;
+    this.state.frameRate = Math.round(1000 / frame);
+    this.updateTimingDisplay();
+  },
+
+  /**
+   * Ask the browser when the prime and its mask really reached the screen.
+   *
+   * Chrome, Edge and the other Chromium browsers report the
+   * moment a marked element is first painted (Element Timing). showPrime and
+   * showBackwardMask mark their spans; the two moments are kept per trial in
+   * state.paint, and primeOnScreen reads them when the row is written. So the
+   * prime duration that is saved is the one the browser itself measured, and a
+   * prime that never reached the screen is saved as 0, not as 33.
+   *
+   * Browsers without Element Timing (Firefox, Safari) report nothing here; the
+   * frame clock of showPrime is the record for them.
+   */
+  watchPaint: function() {
+    if (this._paintWatch || typeof PerformanceObserver === 'undefined') return;
+    const types = PerformanceObserver.supportedEntryTypes || [];
+    if (types.indexOf('element') === -1) return;
+    const self = this;
+    try {
+      this._paintWatch = new PerformanceObserver(function (list) {
+        list.getEntries().forEach(function (entry) {
+          const m = /^ptbx-(prime|mask)-(\d+)$/.exec(entry.identifier || '');
+          if (!m || !entry.renderTime) return;
+          const seen = self.state.paint[m[2]] || (self.state.paint[m[2]] = {});
+          if (seen[m[1]] == null) seen[m[1]] = entry.renderTime;
+        });
+      });
+      this._paintWatch.observe({ type: 'element' });
+    } catch (e) {
+      this._paintWatch = null;                        // not available: the frame clock is the record
+    }
+  },
+
+  /**
+   * How long the prime was on the screen in this trial.
+   * @param {Object} trial
+   * @returns {{ms: (number|null), frames: (number|null)}} ms 0 = the mask was
+   *   painted and the prime never was; null = the trial never showed a prime
+   */
+  primeOnScreen: function(trial) {
+    const seen = trial.paintKey ? this.state.paint[trial.paintKey] : null;
+    let ms = trial.primeActualMs != null ? trial.primeActualMs : null;
+    if (seen && seen.mask) {
+      // the browser's own record of the two paints
+      ms = seen.prime ? Math.max(0, seen.mask - seen.prime) : 0;
+    }
+    if (ms == null) {
+      return { ms: null, frames: trial.primeFramesShown != null ? trial.primeFramesShown : null };
+    }
+    return { ms: ms, frames: Math.round(ms / (trial.frameMs || this.state.frameTime)) };
   },
 
   /**
@@ -225,6 +363,10 @@ window.Subliminal = {
     this.renderResponseKeys();
     this.updateTimingDisplay();
     if (window.PTK) PTK.injectAbcd('subliminal-setup', this.abcdSpec);
+    // measure the screen while the participant reads the instructions:
+    // the page has finished loading by now, which it had not at init
+    this.watchFrames();
+    this.watchPaint();
   },
 
   /**
@@ -233,6 +375,8 @@ window.Subliminal = {
    */
   close: function() {
     this._clearTimers();
+    this._primeRun = (this._primeRun || 0) + 1;       // a prime waiting for its frame must not go on
+    this.stopFrameWatch();
     document.getElementById('subliminal-overlay').classList.remove('active');
     this.state.awaitingResponse = false;
 
@@ -315,7 +459,7 @@ window.Subliminal = {
 
     const primeFramesEl = document.getElementById('subliminal-prime-frames');
     if (primeFramesEl) {
-      const frames = Math.round(this.timing.prime / this.state.frameTime);
+      const frames = this.framesFor(this.timing.prime, this.state.frameTime);
       primeFramesEl.textContent = frames + ' frame(s) (~' + Math.round(frames * this.state.frameTime) + 'ms)';
     }
   },
@@ -407,15 +551,28 @@ window.Subliminal = {
     // across participants and item-level quirks never average out. The effect
     // this experiment measures is the difference between these pairs and the
     // related ones.
-    const shuffledTargets = PTA.shuffleArray(targets);
+    //
+    // EVERY TARGET ONCE (2026-12-28). Until then the targets were shuffled and a
+    // prime that drew its own target took its neighbour's instead - a target the
+    // neighbour then used as well. Of the 24 orders of four targets only 10 gave
+    // every target once; in 12 one target came twice and one not at all, in 2
+    // two came twice. A target that is shown more often is answered faster and
+    // more accurately, so the control trials were easier than the related ones
+    // for a reason that has nothing to do with priming.
+    //
+    // Now: a random order of the pairs, and every prime takes the target of the
+    // NEXT pair in that order. Each target is used exactly once, a prime can
+    // never get its own (with two pairs or more), and each of the other targets
+    // is equally likely for it.
+    const order = PTA.shuffleArray(this.builderStimuli.map((stim, i) => i));
+    const unrelatedTarget = [];
+    order.forEach((index, k) => {
+      unrelatedTarget[index] = targets[order[(k + 1) % order.length]];
+    });
     primes.forEach((prime, i) => {
-      // Make sure it's not the same pair
-      const target = shuffledTargets[i] === this.builderStimuli[i].target
-        ? shuffledTargets[(i + 1) % shuffledTargets.length]
-        : shuffledTargets[i];
       pairs.push({
         prime: prime,
-        target: target,
+        target: unrelatedTarget[i],
         relation: 'unrelated',
         targetType: 'word'
       });
@@ -469,6 +626,9 @@ window.Subliminal = {
     this.state.currentTrial = 0;
     this.state.results = [];
     this.state.awarenessTrials = [];
+    this.state.paint = {};
+    this.watchFrames();
+    this.watchPaint();
 
     document.getElementById('subliminal-setup').style.display = 'none';
     document.getElementById('subliminal-results').classList.remove('active');
@@ -538,52 +698,72 @@ window.Subliminal = {
   },
 
   /**
-   * Show prime stimulus using frame-accurate timing.
-   * Uses requestAnimationFrame for precise duration control.
+   * Show the prime for whole screen frames.
+   *
+   * WHAT WAS WRONG UNTIL 2026-12-28. The prime was written to the page from a
+   * timer and the frames were counted from the very next frame callback. That
+   * callback runs BEFORE its frame is painted, so the count was one too many:
+   *   1 frame asked  -> the mask replaced the prime in the first callback,
+   *                     before the screen had ever shown it;
+   *   2 frames asked -> the prime was on the screen for one frame (17 ms at
+   *                     60 Hz), not two.
+   * A run whose refresh rate had been recorded too slow while the page loaded
+   * (see watchFrames) was on the one-frame path: its prime word was never drawn,
+   * and every row still said 33 ms.
+   *
+   * NOW.
+   *   frame A  the prime is put on the page INSIDE a frame callback, so it is
+   *            painted with that frame and its time is the frame's own time;
+   *   frame B  the first frame at least (duration - half a refresh) later: the
+   *            mask replaces it.
+   * The prime is therefore on the screen from A to B: never less than one
+   * refresh, and the nearest whole number of refreshes to the duration asked -
+   * 33 ms is 2 refreshes at 60 Hz, 4 at 120 Hz, 3 at 90 Hz. It runs on the
+   * clock of the frames, not on a count, so a frame the device drops makes the
+   * prime no longer than it has to be, and what happened is what is recorded.
+   *
    * @param {Object} trial - Current trial object
    */
   showPrime: function(trial) {
     const stimulus = document.getElementById('subliminal-stimulus');
-    // Was innerHTML with the value concatenated in. trial.prime, trial.target
-    // and data.defaultMask all originate in builderStimuli/data, which
-    // checkUrlConfig overwrites WHOLESALE from the ?exp= link with no
-    // validation - so a crafted link ran script on a page holding the anon
-    // key. PTK.showText uses textContent, which never parses HTML.
-    PTK.showText(stimulus, trial.prime, 'subliminal-prime');
-
-    // Use frame-accurate timing for prime
-    const primeFrames = Math.max(1, Math.round(this.timing.prime / this.state.frameTime));
-    let frameCount = 0;
     const self = this;
+    const wanted = this.timing.prime;
+    const run = this._primeRun = (this._primeRun || 0) + 1;   // close() ends a prime that is waiting
+    trial.paintKey = String(this._paintSeq = (this._paintSeq || 0) + 1);
 
-    // What the prime ACTUALLY did, not what was asked of it.
-    //
-    // The row saved for each trial carried prime_duration_ms = timing.prime,
-    // which is the requested 33 ms and is written whatever happened on screen.
-    // The number of frames comes from state.frameTime, estimated once at init
-    // by counting 60 frames; if that estimate never completed (the tab was
-    // hidden, the count was interrupted) it stays at the 16.67 ms default, and
-    // on a 120 Hz display the prime is then shown for 2 frames = 16.7 ms while
-    // the data says 33. In a subliminal paradigm the prime duration IS the
-    // independent variable - it is the difference between subliminal and
-    // visible - so the achieved value has to be recorded next to the intended
-    // one, and the analysis can drop trials where they disagree.
-    trial.primeFramesRequested = primeFrames;
-    trial.primeOnset = PTA.now();
+    requestAnimationFrame(function (shownAt) {
+      if (self._primeRun !== run) return;
 
-    function waitFrames() {
-      frameCount++;
-      if (frameCount < primeFrames) {
-        requestAnimationFrame(waitFrames);
-      } else {
-        trial.primeActualMs = PTA.now() - trial.primeOnset;
-        trial.primeFramesShown = frameCount;
+      // PTK.showText, not innerHTML: trial.prime can come from a participant
+      // link (checkUrlConfig) and textContent never parses HTML.
+      // inline-block + elementtiming let the browser report when it was painted.
+      const span = PTK.showText(stimulus, trial.prime, 'subliminal-prime', { display: 'inline-block' });
+      if (span) span.setAttribute('elementtiming', 'ptbx-prime-' + trial.paintKey);
+
+      const frame = self.frameInterval();
+      self.state.frameTime = frame;
+      self.state.frameRate = Math.round(1000 / frame);
+      trial.frameMs = frame;
+      trial.primeFramesRequested = self.framesFor(wanted, frame);
+      trial.primeOnset = shownAt;
+
+      function untilOver(now) {
+        if (self._primeRun !== run) return;
+        const onScreen = now - shownAt;
+        if (onScreen < wanted - frame / 2) {
+          requestAnimationFrame(untilOver);
+          return;
+        }
+        // By the frame clock. Where the browser reports the paints themselves,
+        // primeOnScreen replaces these with what it measured.
+        trial.primeActualMs = onScreen;
+        trial.primeFramesShown = Math.max(1, Math.round(onScreen / frame));
         // Immediately show backward mask (NO gap!)
         self.showBackwardMask(trial);
       }
-    }
 
-    requestAnimationFrame(waitFrames);
+      requestAnimationFrame(untilOver);
+    });
   },
 
   /**
@@ -598,7 +778,9 @@ window.Subliminal = {
     // checkUrlConfig overwrites WHOLESALE from the ?exp= link with no
     // validation - so a crafted link ran script on a page holding the anon
     // key. PTK.showText uses textContent, which never parses HTML.
-    PTK.showText(stimulus, this.data.defaultMask, 'subliminal-mask');
+    const span = PTK.showText(stimulus, this.data.defaultMask, 'subliminal-mask', { display: 'inline-block' });
+    // the moment this mask is painted is the moment the prime left the screen
+    if (span && trial.paintKey) span.setAttribute('elementtiming', 'ptbx-mask-' + trial.paintKey);
 
     this._after(() => {
       this.showTarget(trial);
@@ -665,6 +847,7 @@ window.Subliminal = {
       // Lexical decision response
       const response = key === 'arrowright' ? 'word' : 'nonword';
       const correct = response === trial.targetType;
+      const prime = this.primeOnScreen(trial);
 
       this.state.results.push({
         trialNumber: this.state.currentTrial + 1,
@@ -675,9 +858,9 @@ window.Subliminal = {
         response: response,
         correct: correct,
         rt: rt,
-        // measured, not requested - see showPrime
-        primeActualMs: trial.primeActualMs != null ? trial.primeActualMs : null,
-        primeFramesShown: trial.primeFramesShown != null ? trial.primeFramesShown : null
+        // measured, not requested - see showPrime and primeOnScreen
+        primeActualMs: prime.ms,
+        primeFramesShown: prime.frames
       });
 
       this.state.awaitingResponse = false;
@@ -730,6 +913,7 @@ window.Subliminal = {
    */
   showResults: function() {
     this._clearTimers();
+    this.stopFrameWatch();
     document.getElementById('subliminal-trial').classList.remove('active');
     document.getElementById('subliminal-results').classList.add('active');
 

@@ -72,3 +72,7 @@ nul
 # details. *.docx and *.pdf above already cover the rendered files, but not
 # the HTML masters they are built from.
 POST_DOC_APPLICATION/
+
+# Local working folders - never part of the site
+PAPER_*/
+NEXT_STEPS_*/

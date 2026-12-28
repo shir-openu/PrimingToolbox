@@ -2,6 +2,10 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before the shared line that says on the results screen whether the prime was
+ *   really shown (PTK.primeCheck), 2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/cc3d740/js/paradigm_kit_fab.js
+ *
  *   before the recruitment-platform ID was asked for, 2026-08-12
  *   https://github.com/shir-openu/PrimingToolbox/blob/a1babb9/js/paradigm_kit_fab.js
  *
@@ -417,6 +421,78 @@ window.PTK = (function () {
 
     return '<p style="color:#9aa6b2;font-size:.92rem;line-height:1.75;max-width:560px;margin:14px auto 0;text-align:left;">' +
       parts.map(PTK.esc).join(' ') + '</p>';
+  };
+
+  /* ===================================================================
+     The prime check: was the prime really on the screen?
+     =================================================================== */
+
+  /**
+   * Say on the results screen whether the prime was shown.
+   *
+   * A run whose prime never reached the screen looks exactly like a run in
+   * which the prime had no effect: two means, close to each other. Only a
+   * measurement tells the two apart, so the answer stands above the numbers in
+   * every run, also when everything went well.
+   *
+   * @param {string} resultsId - id of the results panel; the line goes under its title
+   * @param {Array<{ms: ?number, byBrowser: boolean}>} shown - one entry for each trial that has
+   *   a prime. ms 0 = what follows the prime was painted and the prime never was; null = not measured
+   * @param {number} [asked] - the prime duration in the settings, in ms
+   * @returns {{ok: ?boolean, trials: number, missing: number, ms: ?number, text: string}}
+   *   ok false = more than one prime in ten was missing, the effect must not be interpreted;
+   *   ok null = nothing was measured
+   */
+  PTK.primeCheck = function (resultsId, shown, asked) {
+    var known = (shown || []).filter(function (s) { return s && s.ms !== null && s.ms !== undefined; });
+    var on = known.filter(function (s) { return s.ms > 0; });
+    var n = known.length;
+    var missing = n - on.length;
+    var mean = on.length ? on.reduce(function (sum, s) { return sum + s.ms; }, 0) / on.length : null;
+    var byBrowser = n > 0 && known.every(function (s) { return s.byBrowser; });
+    var out = { ok: null, trials: n, missing: missing, ms: mean, text: '' };
+    var state = 'unknown';
+
+    if (n > 0) {
+      var time = mean === null ? '' : ', for about ' + Math.round(mean) + ' ms' +
+        (typeof asked === 'number' && Math.abs(mean - asked) > 8 ? ' (' + Math.round(asked) + ' ms asked)' : '');
+      var how = byBrowser ? ' (measured by the browser)'
+                          : ' (counted in screen frames; this browser does not report what it painted)';
+      out.ok = missing <= n / 10;
+      if (missing === 0) {
+        state = 'passed';
+        out.text = 'Prime check: passed. The prime was on the screen in all ' + n + ' trials' + time + how + '.';
+      } else if (out.ok) {
+        state = 'partial';
+        out.text = 'Prime check: the prime was on the screen in ' + on.length + ' of ' + n + ' trials' + time + how +
+          '. In ' + missing + (missing === 1 ? ' trial' : ' trials') + ' it did not appear.';
+      } else {
+        state = 'failed';
+        out.text = 'Prime check: failed. The prime did not appear in ' + missing + ' of ' + n + ' trials' + how +
+          ', so this run cannot show whether it had an effect. Close other windows and tabs, then run it again.';
+      }
+    } else {
+      out.text = 'Prime check: this run has no record of the prime on the screen.';
+    }
+
+    var panel = document.getElementById(resultsId);
+    if (panel) {
+      var line = panel.querySelector('.ptk-prime-check');
+      if (!line) {
+        line = document.createElement('p');
+        line.className = 'ptk-prime-check';
+        var title = panel.querySelector('h2');
+        if (title && title.parentNode) title.parentNode.insertBefore(line, title.nextSibling);
+        else panel.insertBefore(line, panel.firstChild);
+      }
+      var rgb = { passed: '74, 222, 128', failed: '255, 77, 184' }[state] || '154, 166, 178';
+      line.style.cssText = 'margin:14px auto 0;max-width:620px;padding:10px 16px;border-radius:10px;' +
+        'font-size:.95rem;line-height:1.6;text-align:center;color:rgb(' + rgb + ');' +
+        'border:1px solid rgba(' + rgb + ', .45);background:rgba(' + rgb + ', .08);';
+      line.setAttribute('data-prime-check', state);
+      line.textContent = out.text;
+    }
+    return out;
   };
 
   /* ===================================================================

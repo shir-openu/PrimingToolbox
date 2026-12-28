@@ -2,6 +2,9 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before the results screen said whether the prime was really shown, 2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/cc3d740/js/subliminal.js
+ *
  *   before the prime was drawn inside a frame and kept on the screen for whole
  *   frames. Until then the mask replaced it BEFORE the screen had shown it
  *   whenever one frame was asked for, and one frame early in every other run;
@@ -335,20 +338,22 @@ window.Subliminal = {
   /**
    * How long the prime was on the screen in this trial.
    * @param {Object} trial
-   * @returns {{ms: (number|null), frames: (number|null)}} ms 0 = the mask was
-   *   painted and the prime never was; null = the trial never showed a prime
+   * @returns {{ms: (number|null), frames: (number|null), byBrowser: boolean}} ms 0 =
+   *   the mask was painted and the prime never was; null = the trial never showed
+   *   a prime. byBrowser = the browser reported the paints, not our frame clock
    */
   primeOnScreen: function(trial) {
     const seen = trial.paintKey ? this.state.paint[trial.paintKey] : null;
+    const byBrowser = !!(seen && seen.mask);
     let ms = trial.primeActualMs != null ? trial.primeActualMs : null;
-    if (seen && seen.mask) {
+    if (byBrowser) {
       // the browser's own record of the two paints
       ms = seen.prime ? Math.max(0, seen.mask - seen.prime) : 0;
     }
     if (ms == null) {
-      return { ms: null, frames: trial.primeFramesShown != null ? trial.primeFramesShown : null };
+      return { ms: null, frames: trial.primeFramesShown != null ? trial.primeFramesShown : null, byBrowser: false };
     }
-    return { ms: ms, frames: Math.round(ms / (trial.frameMs || this.state.frameTime)) };
+    return { ms: ms, frames: Math.round(ms / (trial.frameMs || this.state.frameTime)), byBrowser: byBrowser };
   },
 
   /**
@@ -943,6 +948,12 @@ window.Subliminal = {
     document.getElementById('subliminal-priming-effect').textContent = PTA.showMean(primingEffect, ' ms');
     document.getElementById('subliminal-accuracy').textContent = accuracy + '%';
 
+    // Was the prime on the screen at all? Said above the numbers in every run:
+    // without it, a run with no prime and a run with no effect look the same.
+    const primeCheck = window.PTK && PTK.primeCheck
+      ? PTK.primeCheck('subliminal-results', this.state.trials.map(t => this.primeOnScreen(t)), this.timing.prime)
+      : null;
+
     // Awareness summary
     // #subliminal-awareness-summary exists only in the untracked standalone
     // subliminal.html. On index.html - the page every participant actually
@@ -981,7 +992,7 @@ window.Subliminal = {
     }
 
     // Generate interpretation
-    this.generateInterpretation(primingEffect, accuracy);
+    this.generateInterpretation(primingEffect, accuracy, primeCheck);
 
     // Save to Supabase
     this.saveResults();
@@ -992,8 +1003,10 @@ window.Subliminal = {
    * Explains priming effect magnitude and awareness implications.
    * @param {number} primingEffect - RT difference in ms (unrelated - related)
    * @param {number} accuracy - Overall accuracy percentage
+   * @param {Object} [primeCheck] - what PTK.primeCheck found; when the prime was
+   *   missing, the difference between the means is not a priming effect
    */
-  generateInterpretation: function(primingEffect, accuracy) {
+  generateInterpretation: function(primingEffect, accuracy, primeCheck) {
     // Same story: #subliminal-interpretation is in the standalone page only.
     // On the live page this returned null and the plain-language reading of
     // the result - the part that tells a student what their number MEANS -
@@ -1004,7 +1017,10 @@ window.Subliminal = {
 
     let interpretation = '';
 
-    if (primingEffect > 20) {
+    if (primeCheck && primeCheck.ok === false) {
+      interpretation = `The prime did not appear in ${primeCheck.missing} of ${primeCheck.trials} trials, ` +
+        `so the difference between the two times above says nothing about priming.`;
+    } else if (primingEffect > 20) {
       interpretation = `A positive priming effect of ${primingEffect}ms was observed. ` +
         `Responses to targets preceded by related primes were faster than those preceded by unrelated primes. ` +
         `This suggests that semantic information from the masked prime was processed even though it may not have been consciously perceived.`;

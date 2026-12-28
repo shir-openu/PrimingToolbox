@@ -735,6 +735,13 @@
   border: 1px solid rgba(255, 77, 184, 0.3);
   border-radius: 20px;
   padding: 50px;
+  /* On a school laptop (about 1366 x 630 inside the browser) or a phone the panel is
+     taller than the window, and the fixed overlay does not scroll: the title and the
+     buttons were cut off. The panel scrolls inside itself. (Before, 2026-12-28:
+     https://github.com/shir-openu/PrimingToolbox/blob/cc3d740/css/experiment.css) */
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
 }
 
 .stroop-results.active {

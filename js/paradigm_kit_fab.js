@@ -2,6 +2,10 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before brief primes were shown for whole screen frames and measured (PTK.brief),
+ *   and before the sentence phase ignored clicks after its fourth word, 2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/paradigm_kit_fab.js
+ *
  *   before the shared line that says on the results screen whether the prime was
  *   really shown (PTK.primeCheck), 2026-12-28
  *   https://github.com/shir-openu/PrimingToolbox/blob/cc3d740/js/paradigm_kit_fab.js
@@ -121,6 +125,150 @@ window.PTK = (function () {
       mod._timers = [];
     };
     return mod;
+  };
+
+  /* ===================================================================
+     A brief stimulus: whole screen frames, and measured
+     =================================================================== */
+
+  // The gaps between screen refreshes, shared by every task on the page. One refresh is the
+  // lower quartile of the latest 60 gaps: a late frame can only make a gap longer, never
+  // shorter (js/subliminal.js, watchFrames, says why this replaced a mean).
+  var frames = { gaps: [], watching: false };
+
+  function watchFrames(isOpen) {
+    if (frames.watching) return;
+    frames.watching = true;
+    var last = 0;
+    var seen = 0;
+    requestAnimationFrame(function tick(stamp) {
+      var gap = stamp - last;
+      if (last && gap > 1 && gap < 250) {               // a hidden tab is not a slow screen
+        frames.gaps.push(gap);
+        if (frames.gaps.length > 60) frames.gaps.shift();
+      }
+      last = stamp;
+      if (++seen > 60 && !isOpen()) { frames.watching = false; return; }
+      requestAnimationFrame(tick);
+    });
+  }
+
+  function oneRefresh() {
+    var g = frames.gaps.slice().sort(function (a, b) { return a - b; });
+    return g.length < 10 ? 1000 / 60 : g[Math.floor((g.length - 1) / 4)];
+  }
+
+  // Chrome and Edge report the moment a marked element is first painted (Element Timing).
+  var paints = {};
+  var paintWatch = null;
+  var paintSeq = 0;
+
+  function readPaints(entries) {
+    entries.forEach(function (e) {
+      var m = /^ptk-(on|off|after)-(\d+)$/.exec(e.identifier || '');
+      var p = m && paints[m[2]];
+      if (!p) return;
+      if (!e.renderTime) p.hidden = true;               // a picture from another site: its moment is withheld
+      else if (p[m[1]] == null) p[m[1]] = e.renderTime;
+    });
+  }
+
+  function watchPaints() {
+    if (paintWatch || typeof PerformanceObserver === 'undefined') return;
+    if ((PerformanceObserver.supportedEntryTypes || []).indexOf('element') === -1) return;
+    try {
+      paintWatch = new PerformanceObserver(function (list) { readPaints(list.getEntries()); });
+      paintWatch.observe({ type: 'element' });
+    } catch (e) {
+      paintWatch = null;                                // not available: the frame clock is the record
+    }
+  }
+
+  function markForPaint(el, what, key) {
+    if (el && el.setAttribute) el.setAttribute('elementtiming', 'ptk-' + what + '-' + key);
+  }
+
+  /**
+   * Give a module the routine that shows a brief prime. Call it after PTK.timers(mod).
+   *
+   * WHY. A prime put on the page by one timer and taken off by another is not on the screen
+   * for the time asked: both land somewhere between two refreshes, so 50 ms could be 33 or 67,
+   * and a prime asked for less than one refresh could be replaced before the screen had ever
+   * shown it. Nothing recorded which of these happened. Here the prime is put on the page
+   * INSIDE a frame and replaced inside a later one, at the first frame at least
+   * (duration - half a refresh) later: whole refreshes, never fewer than one. What happened is
+   * then read from the browser's own report of its paints. Same method as js/subliminal.js.
+   *
+   * mod._clearTimers() also stops a prime that is waiting for its frame.
+   *
+   * @param {Object} mod - the paradigm module, after PTK.timers(mod)
+   * @param {string|function(): boolean} overlay - id of its overlay, or a function that says it is open
+   * @returns {{show: Function, later: Function, onScreen: Function}} also kept as mod._brief
+   */
+  PTK.brief = function (mod, overlay) {
+    if (mod._brief) return mod._brief;
+    var run = 0;                                        // moves on when a waiting prime must stop
+    var isOpen = typeof overlay === 'function' ? overlay : function () {
+      var el = document.getElementById(overlay);
+      return !!(el && el.getClientRects().length);
+    };
+    var clear = mod._clearTimers;
+    mod._clearTimers = function () { run++; return clear.apply(mod, arguments); };
+
+    mod._brief = {
+      /** Start watching the refreshes of the screen. Called when a run starts, and by every show. */
+      watch: function () { watchPaints(); watchFrames(isOpen); },
+
+      /**
+       * @param {Object} o
+       * @param {number} o.ms - how long the prime should be on the screen
+       * @param {function(): ?Element} o.draw - puts the prime on the page and returns its element
+       *   (a text element must be a block or an inline-block, or its paint is not reported)
+       * @param {function(): ?Element} o.next - puts there what follows it and returns that
+       *   element, or null when a blank follows
+       * @returns {Object} the record of this prime, for onScreen() and later()
+       */
+      show: function (o) {
+        var rec = { key: String(++paintSeq), clock: null };
+        var mine = ++run;
+        paints[rec.key] = {};
+        delete paints[paintSeq - 400];
+        this.watch();
+        requestAnimationFrame(function (shownAt) {
+          if (run !== mine) return;
+          markForPaint(o.draw(), 'on', rec.key);
+          var refresh = oneRefresh();
+          requestAnimationFrame(function untilOver(now) {
+            if (run !== mine) return;
+            if (now - shownAt < o.ms - refresh / 2) { requestAnimationFrame(untilOver); return; }
+            rec.clock = now - shownAt;
+            markForPaint(o.next(), 'off', rec.key);
+          });
+        });
+        return rec;
+      },
+
+      /** Mark what comes after the blank that followed a prime; returns the element. */
+      later: function (rec, el) {
+        if (rec) markForPaint(el, 'after', rec.key);
+        return el;
+      },
+
+      /**
+       * How long the prime was on the screen.
+       * @returns {{ms: ?number, byBrowser: boolean}} ms 0 = what follows it was painted and the
+       *   prime never was; null = it was never shown to the end. byBrowser = the browser reported it
+       */
+      onScreen: function (rec) {
+        if (!rec || rec.clock === null) return { ms: null, byBrowser: false };
+        if (paintWatch && paintWatch.takeRecords) readPaints(paintWatch.takeRecords());
+        var p = paints[rec.key] || {};
+        if (p.on != null) return { ms: p.off != null ? Math.max(0, p.off - p.on) : rec.clock, byBrowser: true };
+        if (!p.hidden && (p.off != null || p.after != null)) return { ms: 0, byBrowser: true };
+        return { ms: rec.clock, byBrowser: false };
+      }
+    };
+    return mod._brief;
   };
 
   /* ===================================================================
@@ -312,9 +460,12 @@ window.PTK = (function () {
       statusEl.textContent = 'Not connected - Supabase is not initialised. Data would NOT be saved.';
       return;
     }
-    PTA.supabase.from('experiment_results').select('id').limit(1)
+    // participant_id, not id: experiment_results has no `id` column, so this test answered
+    // "data would NOT be saved" to everybody while every run was being saved
+    PTA.supabase.from('experiment_results').select('participant_id').limit(1)
       .then(function (res) {
-        if (res && res.error) {
+        // 42501 = this table may not be read: the database answers, see PTA.testSupabase
+        if (res && res.error && res.error.code !== '42501') {
           statusEl.style.color = '#f87171';
           statusEl.textContent = 'Connection failed: ' + res.error.message + ' - data would NOT be saved.';
         } else {
@@ -423,9 +574,20 @@ window.PTK = (function () {
       parts.map(PTK.esc).join(' ') + '</p>';
   };
 
+  /** The paragraph that stands in place of PTK.interpret when the numbers must not be interpreted. */
+  PTK.interpretNot = function (why) {
+    return '<p style="color:#ff4db8;font-size:.92rem;line-height:1.75;max-width:560px;margin:14px auto 0;text-align:left;">' +
+      PTK.esc(why) + '</p>';
+  };
+
   /* ===================================================================
      The prime check: was the prime really on the screen?
      =================================================================== */
+
+  /** The time a prime was on the screen, for a table or a file: ms to one decimal, or null when not measured. */
+  PTK.shownMs = function (shown) {
+    return shown && shown.ms !== null && shown.ms !== undefined ? Math.round(shown.ms * 10) / 10 : null;
+  };
 
   /**
    * Say on the results screen whether the prime was shown.
@@ -439,7 +601,7 @@ window.PTK = (function () {
    * @param {Array<{ms: ?number, byBrowser: boolean}>} shown - one entry for each trial that has
    *   a prime. ms 0 = what follows the prime was painted and the prime never was; null = not measured
    * @param {number} [asked] - the prime duration in the settings, in ms
-   * @returns {{ok: ?boolean, trials: number, missing: number, ms: ?number, text: string}}
+   * @returns {{ok: ?boolean, trials: number, missing: number, ms: ?number, text: string, reading: string}}
    *   ok false = more than one prime in ten was missing, the effect must not be interpreted;
    *   ok null = nothing was measured
    */
@@ -450,7 +612,8 @@ window.PTK = (function () {
     var missing = n - on.length;
     var mean = on.length ? on.reduce(function (sum, s) { return sum + s.ms; }, 0) / on.length : null;
     var byBrowser = n > 0 && known.every(function (s) { return s.byBrowser; });
-    var out = { ok: null, trials: n, missing: missing, ms: mean, text: '' };
+    // reading: for the text under the numbers, when the difference must not be interpreted
+    var out = { ok: null, trials: n, missing: missing, ms: mean, text: '', reading: '' };
     var state = 'unknown';
 
     if (n > 0) {
@@ -470,6 +633,8 @@ window.PTK = (function () {
         state = 'failed';
         out.text = 'Prime check: failed. The prime did not appear in ' + missing + ' of ' + n + ' trials' + how +
           ', so this run cannot show whether it had an effect. Close other windows and tabs, then run it again.';
+        out.reading = 'The prime did not appear in ' + missing + ' of ' + n +
+          ' trials, so the difference above says nothing about priming.';
       }
     } else {
       out.text = 'Prime check: this run has no record of the prime on the screen.';
@@ -1445,6 +1610,7 @@ window.PTK = (function () {
     var index = 0;
     var selection = [];
     var onset = 0;
+    var locked = false;        // from the fourth word until the next set: a fifth word would record the set twice
 
     root.innerHTML =
       '<div style="color:#9aa6b2;font-size:.85rem;" id="' + o.rootId + '-progress"></div>' +
@@ -1459,6 +1625,7 @@ window.PTK = (function () {
       var item = o.items[index];
       if (!item) { o.onDone(); return; }
       selection = [];
+      locked = false;
       onset = performance.now();
       document.getElementById(o.rootId + '-progress').textContent =
         'Sentence ' + (index + 1) + ' of ' + o.items.length;
@@ -1474,12 +1641,13 @@ window.PTK = (function () {
         b.style.cssText = 'background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);' +
                           'color:#fff;padding:10px 18px;border-radius:10px;font-size:1.1rem;cursor:pointer;';
         b.onclick = function () {
-          if (b.disabled) return;
+          if (b.disabled || locked) return;
           b.disabled = true;
           b.style.opacity = '0.35';
           selection.push(word);
           document.getElementById(o.rootId + '-built').textContent = selection.join(' ');
           if (selection.length >= pick) {
+            locked = true;
             var rt = performance.now() - onset;
             o.onItem(item, selection.slice(), rt);
             index++;
@@ -1492,7 +1660,7 @@ window.PTK = (function () {
 
     // Restarting an item resets its clock, so latency is not the dependent
     // measure for any paradigm that offers this button.
-    document.getElementById(o.rootId + '-reset').onclick = render;
+    document.getElementById(o.rootId + '-reset').onclick = function () { if (!locked) render(); };
     render();
   };
 

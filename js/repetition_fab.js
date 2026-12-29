@@ -1,3 +1,10 @@
+/*
+ * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
+ * line here, so any earlier state can be recovered if something goes wrong.
+ *
+ *   before a second click on the pleasantness scale was ignored, 2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/repetition_fab.js
+ */
 /**
  * =====================================================
  * PrimingToolbox - Repetition Priming (V2 _fab)
@@ -290,6 +297,7 @@ window.RepetitionPriming = {
       })(v);
     }
     this.state.onset = performance.now();
+    this._locked = false;
 
     // timing.study_ms is now actually used - see the file header.
     var myIndex = this.state.currentIndex;
@@ -301,6 +309,10 @@ window.RepetitionPriming = {
   },
 
   rate: function (it, value) {
+    // a second click rated the same word again and skipped the next one, which was then tested
+    // as "studied" without having been seen
+    if (this._locked) return;
+    this._locked = true;
     this._clearTimers();
     var self = this;
     this.state.studyRatings.push({

@@ -1,3 +1,11 @@
+/*
+ * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
+ * line here, so any earlier state can be recovered if something goes wrong.
+ *
+ *   before the anagrams were drawn for every run also when each participant gets one
+ *   condition only, and before a second Enter was ignored, 2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/goal_fab.js
+ */
 /**
  * =====================================================
  * PrimingToolbox - Goal (Achievement) Priming (V2 _fab)
@@ -258,19 +266,16 @@ window.GoalPriming = {
     this.state.primeResults = [];
     this.state.blockIndex = 0;
 
-    var achievement = { condition: 'achievement', anagramKey: 'anagramsA' };
-    var neutral = { condition: 'neutral', anagramKey: 'anagramsB' };
+    // Which anagrams go with which condition is drawn for every run. With one condition for each
+    // participant it used to be fixed, so the two groups differed in the anagrams as well.
+    var sets = PTA.shuffleArray(['anagramsA', 'anagramsB']);
+    var achievement = { condition: 'achievement', anagramKey: sets[0] };
+    var neutral = { condition: 'neutral', anagramKey: sets[1] };
     if (this.betweenSubjects) {
       // one condition, chosen at random, exactly as in the original design
       this.state.blocks = [PTA.shuffleArray([achievement, neutral])[0]];
     } else {
       this.state.blocks = PTA.shuffleArray([achievement, neutral]);
-      // counterbalance which anagram set goes with which condition too, so the
-      // puzzle set cannot be confounded with the prime
-      if (Math.random() < 0.5) {
-        this.state.blocks[0].anagramKey = 'anagramsB';
-        this.state.blocks[1].anagramKey = 'anagramsA';
-      }
     }
     this.runBlock();
   },
@@ -367,6 +372,7 @@ window.GoalPriming = {
       if (e.key === 'Enter') { e.preventDefault(); self.submitAnagram(); }
     };
     this.state.itemOnset = performance.now();
+    this._locked = false;
   },
 
   submitAnagram: function () {
@@ -377,11 +383,14 @@ window.GoalPriming = {
   skipAnagram: function () { this.recordAnagram('', true); },
 
   recordAnagram: function (answer, skipped) {
-    if (this.state.phase !== 'anagram') return;
+    // from an answer until the next anagram is on the page: a second Enter would answer that
+    // one, wrongly, before it was seen
+    if (this.state.phase !== 'anagram' || this._locked) return;
     var self = this;
     var block = this.state.blocks[this.state.blockIndex];
     var word = this.state.anagrams[this.state.anagramIndex];
     if (!word) return;
+    this._locked = true;
 
     var r = {
       block: this.state.blockIndex + 1,

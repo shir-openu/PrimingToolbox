@@ -2,6 +2,10 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before the primes of each kind were dealt in a new order for every run, and the prime
+ *   was shown for whole screen frames, measured and saved, 2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/amp.js
+ *
  *   before the neutral third condition and its extra targets, 2026-08-12
  *   https://github.com/shir-openu/PrimingToolbox/blob/9f17d12/js/amp.js
  *
@@ -204,6 +208,7 @@ window.AMP = {
     //   fixation -> prime -> ISI -> target -> mask -> ITI
     // survived close() and kept advancing trials into a hidden overlay.
     PTK.timers(this);
+    PTK.brief(this, 'amp-overlay');
     console.log('AMP module initialized');
   },
 
@@ -319,7 +324,9 @@ window.AMP = {
     let targetIndex = 0;
 
     primeTypes.forEach(primeType => {
-      const primes = this.stimuli.primes[primeType];
+      // In a new order for every run: when the trials are not a multiple of the pictures, the
+      // extra ones used to be the first pictures of the list, for every participant.
+      const primes = PTA.shuffleArray(this.stimuli.primes[primeType].slice());
       for (let i = 0; i < perCondition; i++) {
         const prime = primes[i % primes.length];
         const target = targets[targetIndex % targets.length];
@@ -363,6 +370,14 @@ window.AMP = {
     document.getElementById('amp-setup').style.display = 'none';
     document.getElementById('amp-results').classList.remove('active');
     document.getElementById('amp-trial').classList.add('active');
+
+    this._brief.watch();
+    // Picture primes are fetched now: one that is still loading when its 75 ms begin is not on the screen
+    this._pictures = [].concat(...Object.values(this.stimuli.primes)).filter(p => p.url).map(p => {
+      const img = new Image();
+      img.src = p.url;
+      return img;
+    });
 
     this.updateProgress();
     document.getElementById('amp-overlay').focus();
@@ -464,12 +479,25 @@ window.AMP = {
   },
 
   /**
-   * Show prime stimulus with precise timing.
-   * Uses requestAnimationFrame for accurate 75ms presentation.
+   * Show the prime for whole screen frames (75 ms = 4 or 5 of them at 60 Hz) and record
+   * what the screen did. See PTK.brief.
    * @param {Object} trial - Current trial object
    * @param {Function} callback - Function to call after prime duration
    */
   showPrime: function(trial, callback) {
+    this._primeRecord = this._brief.show({
+      ms: this.config.timing.prime,
+      draw: () => this.drawPrime(trial),
+      next: () => { callback(); return null; }          // a blank follows; showTarget marks the target
+    });
+  },
+
+  /**
+   * Put the prime on the page.
+   * @param {Object} trial - Current trial object
+   * @returns {HTMLElement} its element
+   */
+  drawPrime: function(trial) {
     const stimulus = document.getElementById('amp-stimulus');
 
     // Use emoji as placeholder if no image URL
@@ -484,22 +512,9 @@ window.AMP = {
       img.src = trial.primeUrl;
       stimulus.textContent = '';
       stimulus.appendChild(img);
-    } else {
-      PTK.showText(stimulus, trial.primeEmoji, 'amp-prime-emoji');
+      return img;
     }
-
-    // Use requestAnimationFrame for more precise timing
-    const startTime = performance.now();
-    const primeDuration = this.config.timing.prime;
-
-    const checkTime = () => {
-      if (performance.now() - startTime >= primeDuration) {
-        callback();
-      } else {
-        requestAnimationFrame(checkTime);
-      }
-    };
-    requestAnimationFrame(checkTime);
+    return PTK.showText(stimulus, trial.primeEmoji, 'amp-prime-emoji', { display: 'inline-block' });
   },
 
   /**
@@ -510,10 +525,10 @@ window.AMP = {
    */
   showTarget: function(trial, callback) {
     const stimulus = document.getElementById('amp-stimulus');
-    PTK.showText(stimulus, trial.target, null, {
+    this._brief.later(this._primeRecord, PTK.showText(stimulus, trial.target, null, {
       fontSize: '6rem', color: '#ffffff', fontWeight: 'bold', display: 'block',
       fontFamily: "'Noto Sans SC', 'Microsoft YaHei', 'SimHei', 'Heiti SC', sans-serif"
-    });
+    }));
 
     // Use setTimeout for reliable timing
     this._after(callback, this.config.timing.target);
@@ -563,7 +578,8 @@ window.AMP = {
         primeLabel: trial.primeLabel,
         target: trial.target,
         response: response,
-        rt: rt
+        rt: rt,
+        primeShown: this._brief.onScreen(this._primeRecord)
       });
     }
 
@@ -647,8 +663,11 @@ window.AMP = {
     document.getElementById('amp-effect').textContent = show(ampEffect);
     document.getElementById('amp-avg-rt').textContent = avgRT === null ? '—' : `${avgRT} ms`;
 
+    // Was the prime on the screen at all? Said above the numbers in every run.
+    const primeCheck = PTK.primeCheck('amp-results', this.state.results.map(r => r.primeShown), this.config.timing.prime);
+
     // Generate interpretation
-    const interpretation = this.generateInterpretation(ampEffect, lift, drop);
+    const interpretation = primeCheck.reading || this.generateInterpretation(ampEffect, lift, drop);
     document.getElementById('amp-interpretation').textContent = interpretation;
 
     // Save to Supabase
@@ -722,6 +741,9 @@ window.AMP = {
       target: r.target,
       response: r.response,
       rt: Math.round(r.rt * 100) / 100,
+      prime_duration: Math.round(this.config.timing.prime),
+      soa: Math.round(this.config.timing.prime + this.config.timing.isi),
+      prime_actual_ms: PTK.shownMs(r.primeShown),
       experimenter_email: this.experimenterEmail || null,
       user_experiment_id: this.userExperimentId || null,
       external_id: this.externalId || null
@@ -749,14 +771,15 @@ window.AMP = {
       return;
     }
 
-    const headers = ['Trial', 'Prime Type', 'Prime ID', 'Target', 'Response', 'RT (ms)'];
+    const headers = ['Trial', 'Prime Type', 'Prime ID', 'Target', 'Response', 'RT (ms)', 'Prime on Screen (ms)'];
     const rows = this.state.results.map(r => [
       r.trialNumber,
       r.primeType,
       r.primeId,
       r.target,
       r.response,
-      Math.round(r.rt)
+      Math.round(r.rt),
+      PTK.shownMs(r.primeShown)
     ]);
 
     const csvContent = [headers, ...rows].map(row => row.map(PTA.csvCell).join(',')).join('\n');
@@ -785,14 +808,15 @@ window.AMP = {
     }
 
     const rawData = [
-      ['Trial', 'Prime Type', 'Prime ID', 'Target', 'Response', 'RT (ms)'],
+      ['Trial', 'Prime Type', 'Prime ID', 'Target', 'Response', 'RT (ms)', 'Prime on Screen (ms)'],
       ...this.state.results.map(r => [
         r.trialNumber,
         r.primeType,
         r.primeId,
         r.target,
         r.response,
-        Math.round(r.rt)
+        Math.round(r.rt),
+        PTK.shownMs(r.primeShown)
       ])
     ];
 

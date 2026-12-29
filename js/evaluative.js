@@ -2,6 +2,10 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before the shapes that get the pleasant words were drawn for every run, and the
+ *   builder's duration, interval and rating scale reached the experiment, 2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/evaluative.js
+ *
  *   before the direct ec_results insert carried the client context, 2026-08-14
  *   https://github.com/shir-openu/PrimingToolbox/blob/6a74d11/js/evaluative.js
  *
@@ -227,6 +231,8 @@ window.EvaluativeConditioning = {
     this.state.phase = 'setup';
     document.getElementById('evaluative-setup').style.display = 'block';
     if (window.PTK) PTK.injectAbcd('evaluative-setup', this.abcdSpec);
+    const last = document.getElementById('ec-scale-max');       // "Use scale 1-7", as chosen in the builder
+    if (last) last.textContent = this.scaleMax();
     document.getElementById('evaluative-learning').classList.remove('active');
     document.getElementById('evaluative-test').classList.remove('active');
     document.getElementById('evaluative-results').classList.remove('active');
@@ -264,8 +270,10 @@ window.EvaluativeConditioning = {
    * Half CS paired with positive US, half with negative.
    */
   generateCSUSPairings: function() {
-    // Assign half of CS to positive US, half to negative US
-    const csStimuli = [...this.data.neutralStimuli];
+    // Assign half of CS to positive US, half to negative US. Which half is drawn for every run:
+    // it used to be the first half of the list for every participant, so a shape that people
+    // like better anyway would have looked like conditioning.
+    const csStimuli = this.shuffleArray(this.data.neutralStimuli);
     const halfPoint = Math.floor(csStimuli.length / 2);
 
     this.state.csUSPairings = [];
@@ -564,9 +572,34 @@ window.EvaluativeConditioning = {
 
     const totalTrials = this.state.testTrials.length;
     document.getElementById('test-total-trials').textContent = totalTrials;
+    this.fitRatingScale();
 
     // Show test instructions
     this.showTestInstructions();
+  },
+
+  /** The highest rating. */
+  scaleMax: function() {
+    return parseInt(this.params.ratingScale, 10) || 7;
+  },
+
+  /**
+   * As many rating buttons as the scale has points. The page carries the seven of the standard
+   * scale; with 1-9 chosen in the builder the buttons 8 and 9 did not exist.
+   */
+  fitRatingScale: function() {
+    const row = document.querySelector('#rating-scale-container .rating-button').parentNode;
+    const max = this.scaleMax();
+    if (row.children.length === max) return;
+    while (row.children.length > max) row.lastElementChild.remove();
+    while (row.children.length < max) row.appendChild(row.firstElementChild.cloneNode(true));
+    Array.from(row.children).forEach((btn, i) => {
+      const fromEnd = Math.min(i, max - 1 - i);                 // the two at each end are coloured
+      const rgb = fromEnd > 1 ? '255, 255, 255' : (i < max / 2 ? '248, 113, 113' : '74, 222, 128');
+      btn.dataset.value = btn.textContent = String(i + 1);
+      btn.style.borderColor = `rgba(${rgb}, ${[0.6, 0.4][fromEnd] || 0.3})`;
+      btn.style.background = `rgba(${rgb}, ${[0.2, 0.1][fromEnd] || 0.05})`;
+    });
   },
 
   /**
@@ -580,7 +613,7 @@ window.EvaluativeConditioning = {
         <p style="color: #e5e7eb; font-size: 1.1rem; line-height: 1.8; max-width: 500px; margin: 0 auto;">
           Now you will see the stimuli one at a time.<br>
           <strong>Rate how pleasant or unpleasant</strong> each one feels to you.<br>
-          Use the scale from 1 (Very Unpleasant) to 7 (Very Pleasant).
+          Use the scale from 1 (Very Unpleasant) to ${this.scaleMax()} (Very Pleasant).
         </p>
         <p style="color: #9aa6b2; margin-top: 20px; font-size: 0.95rem;">
           The rating phase will begin in a few seconds...
@@ -721,7 +754,7 @@ window.EvaluativeConditioning = {
         // params.ratingScale is configurable. Set the scale to 9 and the
         // buttons rendered 1-9 but the keyboard silently ignored 8 and 9 -
         // the same class of bug as stroop.js scoring against the wrong key.
-        const max = parseInt(this.params.ratingScale, 10) || 7;
+        const max = this.scaleMax();
         const n = parseInt(e.key, 10);
         if (!isNaN(n) && n >= 1 && n <= max) {
           e.preventDefault();
@@ -877,6 +910,8 @@ window.EvaluativeConditioning = {
     try {
       if (!PTA.supabase) {
         primaryFailed = 'Supabase not initialized';
+      } else if (PTA.blockRealWrite(PTA.supabase)) {
+        primaryFailed = 'blocked';                              // saveAllResults below says why, and sends nothing
       } else {
         // This is the ONE insert in the repo that does not go through
         // PTA.saveAllResults, so it is also the one place the client context
@@ -1163,6 +1198,26 @@ window.EvaluativeConditioning = {
     this.renderUSTable(valence);
   },
 
+  /**
+   * What the builder's parameter step says, by the names this.params uses. Until 2026-12-28 only
+   * the number of pairings was read: the duration, the interval and the scale changed nothing.
+   */
+  builderParams: function() {
+    const read = (id, otherwise) => {
+      const el = document.getElementById(id);
+      const n = el ? parseInt(el.value, 10) : NaN;
+      return n > 0 ? n : otherwise;
+    };
+    const shown = read('builder-cs-duration', this.params.csDuration);
+    return {
+      pairingsPerCS: read('builder-pairings', 8),
+      csDuration: shown,          // "how long each stimulus pair is shown": both of the pair
+      usDuration: shown,
+      iti: read('builder-iti', this.params.iti),
+      ratingScale: read('builder-rating-scale', this.params.ratingScale)
+    };
+  },
+
   /** Launch experiment preview from builder. */
   previewFromBuilder: function() {
     // Apply builder settings to main data
@@ -1187,11 +1242,7 @@ window.EvaluativeConditioning = {
       color: us.color
     }));
 
-    // Get parameters from builder
-    const pairingsInput = document.getElementById('builder-pairings');
-    if (pairingsInput) {
-      this.params.pairingsPerCS = parseInt(pairingsInput.value) || 8;
-    }
+    Object.assign(this.params, this.builderParams());
 
     this.state.openedFromBuilder = true;
     this.closeBuilder();
@@ -1222,9 +1273,7 @@ window.EvaluativeConditioning = {
       cs: this.builderStimuli.cs,
       positiveUS: this.builderStimuli.positiveUS,
       negativeUS: this.builderStimuli.negativeUS,
-      params: {
-        pairingsPerCS: document.getElementById('builder-pairings')?.value || 8
-      }
+      params: this.builderParams()
     };
 
     try {

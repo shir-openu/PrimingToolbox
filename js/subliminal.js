@@ -2,6 +2,10 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before a condition without one correct answer stopped being read as "no clear effect
+ *   (nullms)", 2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/subliminal.js
+ *
  *   before the results screen said whether the prime was really shown, 2026-12-28
  *   https://github.com/shir-openu/PrimingToolbox/blob/cc3d740/js/subliminal.js
  *
@@ -1017,9 +1021,10 @@ window.Subliminal = {
 
     let interpretation = '';
 
-    if (primeCheck && primeCheck.ok === false) {
-      interpretation = `The prime did not appear in ${primeCheck.missing} of ${primeCheck.trials} trials, ` +
-        `so the difference between the two times above says nothing about priming.`;
+    if (primeCheck && primeCheck.reading) {
+      interpretation = primeCheck.reading;
+    } else if (primingEffect == null) {
+      interpretation = 'No priming effect can be reported: one of the two conditions has no correct answers to compare.';
     } else if (primingEffect > 20) {
       interpretation = `A positive priming effect of ${primingEffect}ms was observed. ` +
         `Responses to targets preceded by related primes were faster than those preceded by unrelated primes. ` +

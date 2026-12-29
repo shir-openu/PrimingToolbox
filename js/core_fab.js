@@ -2,6 +2,10 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before results were read through functions that ask for the e-mail address and the experiment
+ *   ID, "Get My Data" went past 1000 rows, and ?save=off, 2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/core_fab.js
+ *
  *   before trials recorded the participant's own clock and timezone, 2026-08-14
  *   https://github.com/shir-openu/PrimingToolbox/blob/58d246d/js/core_fab.js
  *
@@ -462,6 +466,10 @@ PTA.saveAllResults = async function(tableName, trialsData, rescueOpts) {
   // research data with nothing said. Loud, because a silently skipped save is
   // the exact failure this whole session has been about.
   if (PTA.blockRealWrite(PTA.supabase)) {
+    if (PTA.savingIsOff()) {
+      console.log('PTA: save=off - nothing is sent.');
+      return { error: 'blocked: save=off', blocked: true };
+    }
     console.warn('PTA: automated browser - refusing to write ' + trialsData.length +
                  ' rows to the live project. Set window.__PTBX_ALLOW_TELEMETRY to override.');
     return { error: 'blocked: automated browser', blocked: true };
@@ -547,6 +555,17 @@ PTA.missingColumnFrom = function(error) {
 };
 
 /**
+ * The database gives at most this many rows to one question, and does not say that there are more.
+ * A study of twenty people used to arrive as its first few, looking complete.
+ */
+PTA.ROWS_AT_A_TIME = 1000;
+
+/** True when the database does not have the function that was called (its SQL file has not been run). */
+PTA.functionIsMissing = function(error) {
+  return !!error && (error.code === 'PGRST202' || /could not find the function/i.test(error.message || ''));
+};
+
+/**
  * Fetch experiment data for a specific experimenter.
  * Retrieves all trials matching experimenter email and experiment ID.
  * @async
@@ -561,19 +580,34 @@ PTA.fetchExperimenterData = async function(tableName, experimenterEmail, experim
     return { error: 'Supabase not initialized' };
   }
 
+  // One page of rows, through the function that wants both the e-mail address and the experiment ID.
+  // `direct` reads the table itself: the way it was until sql/close_results_to_strangers.sql is run.
+  const page = (from, direct) => {
+    const last = from + PTA.ROWS_AT_A_TIME - 1;
+    return direct
+      ? PTA.supabase.from(tableName).select('*')
+          .eq('experimenter_email', experimenterEmail).eq('user_experiment_id', experimentId)
+          .order('created_at').order('participant_id').order('trial_number').range(from, last)
+      : PTA.supabase.rpc('ptbx_my_results',
+          { p_table: tableName, p_email: experimenterEmail, p_experiment: experimentId }).range(from, last);
+  };
+
   try {
-    const { data, error } = await PTA.supabase
-      .from(tableName)
-      .select('*')
-      .eq('experimenter_email', experimenterEmail)
-      .eq('user_experiment_id', experimentId);
-
-    if (error) {
-      console.error('PTA: Error fetching data', error);
-      return { error };
+    let direct = typeof PTA.supabase.rpc !== 'function';
+    const rows = [];
+    for (;;) {
+      let { data, error } = await page(rows.length, direct);
+      if (error && !direct && PTA.functionIsMissing(error)) {
+        direct = true;
+        ({ data, error } = await page(rows.length, direct));
+      }
+      if (error) {
+        console.error('PTA: Error fetching data', error);
+        return { error };
+      }
+      (data || []).forEach(r => rows.push(r));
+      if (!data || data.length < PTA.ROWS_AT_A_TIME) return { data: rows };
     }
-
-    return { data };
   } catch (e) {
     console.error('PTA: Exception fetching data', e);
     return { error: e.message };
@@ -596,9 +630,20 @@ PTA.checkDuplicateParticipation = async function(tableName, experimentId, extern
   }
 
   try {
+    if (typeof PTA.supabase.rpc === 'function') {
+      const asked = await PTA.supabase.rpc('ptbx_already_took_part',
+        { p_table: tableName, p_experiment: experimentId, p_external: externalId });
+      if (!asked.error) return { isDuplicate: asked.data === true };
+      if (!PTA.functionIsMissing(asked.error)) {
+        console.error('PTA: Error checking duplicate', asked.error);
+        return { error: asked.error };
+      }
+    }
+    // participant_id, not id: experiment_results has no `id` column, so this question failed every
+    // time and nobody was ever recognised as having taken part already
     const { data, error } = await PTA.supabase
       .from(tableName)
-      .select('id')
+      .select('participant_id')
       .eq('user_experiment_id', experimentId)
       .eq('external_id', externalId)
       .limit(1);
@@ -888,11 +933,15 @@ PTA.testSupabase = async function() {
     return false;
   }
   try {
+    // participant_id, not id: experiment_results has no `id` column, so every builder that uses this
+    // test said "Not connected ... runs will NOT be stored" while every run was being stored
     const { error } = await PTA.supabase
       .from('experiment_results')
-      .select('id')
+      .select('participant_id')
       .limit(1);
-    if (error) {
+    // 42501 = this table may not be read. The database is there and answers; reading is closed to
+    // strangers on purpose (sql/close_results_to_strangers.sql), and saving does not need it.
+    if (error && error.code !== '42501') {
       console.error('PTA: connection test failed', error);
       return false;
     }
@@ -1140,12 +1189,26 @@ PTA.isAutomated = function() {
 };
 
 /**
- * True when a write would reach the real project from an automated browser.
+ * True when a write would reach the real project from an automated browser, or from a page opened
+ * with save=off.
  * @param {Object} client
  * @returns {boolean}
  */
 PTA.blockRealWrite = function(client) {
-  return !!(client && client.__ptbxReal && PTA.isAutomated());
+  return !!(client && client.__ptbxReal && (PTA.isAutomated() || PTA.savingIsOff()));
+};
+
+/**
+ * A teacher can ask for a run that sends nothing: add save=off to the address
+ * (index.html?open=semantic&save=off). The results screen and the downloads work as usual.
+ * @returns {boolean}
+ */
+PTA.savingIsOff = function() {
+  try {
+    return new URLSearchParams(window.location.search).get('save') === 'off';
+  } catch (e) {
+    return false;
+  }
 };
 
 PTA.EVENT_TYPES = [

@@ -2,6 +2,10 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before both conditions used the same targets, a congruent prime was never the target
+ *   itself, and the prime was shown for whole screen frames and measured, 2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/number-priming.js
+ *
  *   before the CSV cells were escaped, 2026-08-12
  *   https://github.com/shir-openu/PrimingToolbox/blob/da8061a/js/number-priming.js
  *
@@ -211,6 +215,7 @@ window.NumberPriming = {
     // nor the feedback/ITI advance timers, and close() cleared nothing at all -
     // not even the responseTimeout it had already stored. All of it is tracked now.
     PTK.timers(this);
+    PTK.brief(this, 'number-priming-overlay');
     console.log('NumberPriming module initialized');
   },
 
@@ -344,6 +349,11 @@ window.NumberPriming = {
    * Generate randomized trial list with congruent and incongruent trials.
    * Congruent: prime and target both smaller or both larger than reference.
    * Incongruent: prime and target on opposite sides of reference.
+   *
+   * The two conditions are judged on the SAME targets, each equally often. Until 2026-12-28 every
+   * prime and target was drawn at random: one condition could get more of the numbers that are
+   * easy whatever precedes them (far from the reference), and in about one congruent trial in
+   * four the prime was the target itself - a repetition, which is another effect.
    * @returns {Array<Object>} Shuffled array of trial objects
    */
   generateTrials: function() {
@@ -352,54 +362,25 @@ window.NumberPriming = {
     const trialsPerCondition = this.builderSettings.trialsPerCondition || 12;
 
     // Numbers excluding reference
-    const smallerNumbers = this.data.numbers.filter(n => n < ref);
-    const largerNumbers = this.data.numbers.filter(n => n > ref);
+    // (each side in a new order for every run)
+    const smaller = PTA.shuffleArray(this.data.numbers.filter(n => n < ref));
+    const larger = PTA.shuffleArray(this.data.numbers.filter(n => n > ref));
 
-    // Generate congruent trials (prime and target same side of reference)
-    for (let i = 0; i < trialsPerCondition; i++) {
-      // Both smaller
-      const primeSmall = smallerNumbers[Math.floor(Math.random() * smallerNumbers.length)];
-      const targetSmall = smallerNumbers[Math.floor(Math.random() * smallerNumbers.length)];
-      trials.push({
-        prime: primeSmall,
-        target: targetSmall,
-        congruent: true,
-        correctResponse: 'smaller'
-      });
-
-      // Both larger
-      const primeLarge = largerNumbers[Math.floor(Math.random() * largerNumbers.length)];
-      const targetLarge = largerNumbers[Math.floor(Math.random() * largerNumbers.length)];
-      trials.push({
-        prime: primeLarge,
-        target: targetLarge,
-        congruent: true,
-        correctResponse: 'larger'
-      });
-    }
-
-    // Generate incongruent trials (prime and target different sides of reference)
-    for (let i = 0; i < trialsPerCondition; i++) {
-      // Prime smaller, target larger
-      const primeSmall = smallerNumbers[Math.floor(Math.random() * smallerNumbers.length)];
-      const targetLarge = largerNumbers[Math.floor(Math.random() * largerNumbers.length)];
-      trials.push({
-        prime: primeSmall,
-        target: targetLarge,
-        congruent: false,
-        correctResponse: 'larger'
-      });
-
-      // Prime larger, target smaller
-      const primeLarge = largerNumbers[Math.floor(Math.random() * largerNumbers.length)];
-      const targetSmall = smallerNumbers[Math.floor(Math.random() * smallerNumbers.length)];
-      trials.push({
-        prime: primeLarge,
-        target: targetSmall,
-        congruent: false,
-        correctResponse: 'smaller'
-      });
-    }
+    [[smaller, larger, 'smaller'], [larger, smaller, 'larger']].forEach(([same, other, response]) => {
+      if (!same.length || !other.length) return;       // nothing on one side of the reference
+      for (let i = 0; i < trialsPerCondition; i++) {
+        const place = i % same.length;                 // go round the targets ...
+        const round = Math.floor(i / same.length);
+        const target = same[place];
+        // ... with another number of the same side before each, a different one in every round
+        const congruentPrime = same.length > 1
+          ? same[(place + 1 + round % (same.length - 1)) % same.length]
+          : target;
+        trials.push({ prime: congruentPrime, target: target, congruent: true, correctResponse: response });
+        trials.push({ prime: other[(place + round) % other.length], target: target,
+                      congruent: false, correctResponse: response });
+      }
+    });
 
     // Shuffle trials
     for (let i = trials.length - 1; i > 0; i--) {
@@ -415,6 +396,7 @@ window.NumberPriming = {
    * Reads mode settings from UI and generates trials.
    */
   start: function() {
+    this._brief.watch();
     // Get settings from UI if present
     const modeSelect = document.getElementById('number-priming-mode');
     if (modeSelect) {
@@ -481,34 +463,32 @@ window.NumberPriming = {
       }
 
       this._after(() => {
-        // Phase 3: Prime
-        if (stimulus) {
-          PTK.showText(stimulus, trial.prime, 'np-prime');
-        }
+        // Phase 3: Prime, for whole screen frames (PTK.brief), then Phase 4: Backward Mask
+        this._primeRecord = this._brief.show({
+          ms: this.builderSettings.primeDuration,
+          draw: () => PTK.showText(stimulus, trial.prime, 'np-prime', { display: 'inline-block' }),
+          next: () => {
+            const mask = PTK.showText(stimulus, this.builderSettings.maskChar, 'np-mask', { display: 'inline-block' });
 
-        this._after(() => {
-          // Phase 4: Backward Mask
-          if (stimulus) {
-            PTK.showText(stimulus, this.builderSettings.maskChar, 'np-mask');
-          }
-
-          this._after(() => {
-            // Phase 5: Target
-            if (stimulus) {
-              PTK.showText(stimulus, trial.target, 'np-target');
-            }
-            this.state.targetOnset = performance.now();
-            this.state.awaitingResponse = true;
-
-            // Set timeout for response
-            this.responseTimeout = this._after(() => {
-              if (this.state.awaitingResponse) {
-                this.handleTimeout();
+            this._after(() => {
+              // Phase 5: Target
+              if (stimulus) {
+                PTK.showText(stimulus, trial.target, 'np-target');
               }
-            }, this.builderSettings.targetTimeout);
+              this.state.targetOnset = performance.now();
+              this.state.awaitingResponse = true;
 
-          }, this.builderSettings.backwardMaskDuration);
-        }, this.builderSettings.primeDuration);
+              // Set timeout for response
+              this.responseTimeout = this._after(() => {
+                if (this.state.awaitingResponse) {
+                  this.handleTimeout();
+                }
+              }, this.builderSettings.targetTimeout);
+
+            }, this.builderSettings.backwardMaskDuration);
+            return mask;
+          }
+        });
       }, this.builderSettings.forwardMaskDuration);
     }, this.builderSettings.fixationDuration);
   },
@@ -533,7 +513,8 @@ window.NumberPriming = {
       response: response,
       timeout: false,
       mode: this.builderSettings.mode,
-      primeDuration: this.builderSettings.primeDuration
+      primeDuration: this.builderSettings.primeDuration,
+      primeShown: this._brief.onScreen(this._primeRecord)      // what the screen did, beside what was asked
     });
 
     this.state.awaitingResponse = false;
@@ -583,7 +564,8 @@ window.NumberPriming = {
       response: null,
       timeout: true,
       mode: this.builderSettings.mode,
-      primeDuration: this.builderSettings.primeDuration
+      primeDuration: this.builderSettings.primeDuration,
+      primeShown: this._brief.onScreen(this._primeRecord)
     });
 
     this.state.awaitingResponse = false;
@@ -688,9 +670,13 @@ window.NumberPriming = {
     }
     if (accuracyEl) accuracyEl.textContent = accuracy + '%';
 
+    // Was the prime on the screen at all? Said above the numbers in every run.
+    const primeCheck = PTK.primeCheck('number-priming-results', this.state.results.map(r => r.primeShown),
+      this.builderSettings.primeDuration);
+
     // Generate explanation
     if (explanationEl) {
-      explanationEl.textContent = this.generateExplanation(primingEffect, accuracy);
+      explanationEl.textContent = primeCheck.reading || this.generateExplanation(primingEffect, accuracy);
     }
 
     // Save results
@@ -708,6 +694,10 @@ window.NumberPriming = {
     const mode = this.builderSettings.mode === 'masked' ? 'masked (subliminal)' : 'explicit';
     const ref = this.builderSettings.referenceNumber || 5;
 
+    // a condition without one correct answer has no mean, and null would read "reversed ... of nullms" below
+    if (primingEffect == null) {
+      return 'No priming effect can be reported: one of the two conditions has no correct answers to compare.';
+    }
     if (accuracy < 60) {
       return `Your accuracy (${accuracy}%) was below typical levels. This may indicate difficulty with the task or that responses were too fast. The priming effect cannot be reliably interpreted with low accuracy.`;
     }
@@ -755,6 +745,7 @@ window.NumberPriming = {
       timeout: r.timeout,
       priming_mode: r.mode,
       prime_duration: r.primeDuration,
+      prime_actual_ms: PTK.shownMs(r.primeShown),
       reference_number: this.builderSettings.referenceNumber,
       experimenter_email: this.experimenterEmail || null,
       user_experiment_id: this.userExperimentId || null
@@ -785,7 +776,7 @@ window.NumberPriming = {
       return;
     }
 
-    const headers = ['Trial', 'Prime', 'Target', 'Congruent', 'Correct Response', 'Response', 'Correct', 'RT (ms)', 'Timeout', 'Mode', 'Prime Duration'];
+    const headers = ['Trial', 'Prime', 'Target', 'Congruent', 'Correct Response', 'Response', 'Correct', 'RT (ms)', 'Timeout', 'Mode', 'Prime Duration', 'Prime on Screen (ms)'];
     const rows = this.state.results.map((r, i) => [
       i + 1,
       r.prime,
@@ -797,7 +788,8 @@ window.NumberPriming = {
       r.rt ? Math.round(r.rt) : 'N/A',
       r.timeout ? 'Yes' : 'No',
       r.mode,
-      r.primeDuration
+      r.primeDuration,
+      PTK.shownMs(r.primeShown)
     ]);
 
     const csvContent = [headers, ...rows].map(row => row.map(PTA.csvCell).join(',')).join('\n');
@@ -826,7 +818,7 @@ window.NumberPriming = {
     }
 
     const rawData = [
-      ['Trial', 'Prime', 'Target', 'Congruent', 'Correct Response', 'Response', 'Correct', 'RT (ms)', 'Timeout', 'Mode', 'Prime Duration'],
+      ['Trial', 'Prime', 'Target', 'Congruent', 'Correct Response', 'Response', 'Correct', 'RT (ms)', 'Timeout', 'Mode', 'Prime Duration', 'Prime on Screen (ms)'],
       ...this.state.results.map((r, i) => [
         i + 1,
         r.prime,
@@ -838,7 +830,8 @@ window.NumberPriming = {
         r.rt ? Math.round(r.rt) : 'N/A',
         r.timeout ? 'Yes' : 'No',
         r.mode,
-        r.primeDuration
+        r.primeDuration,
+        PTK.shownMs(r.primeShown)
       ])
     ];
 

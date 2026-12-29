@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="Dr. Shir Sivroni">
+  <title>Masked priming experiment online: a 50 ms word in the browser | PrimingToolbox</title>
+  <meta name="description" content="A word is on the screen for a twentieth of a second. Does it change the next answer? A masked priming experiment for a class, with a check that the hidden word was really shown, a lesson plan and a worksheet.">
+  <link rel="canonical" href="https://shir-openu.github.io/PrimingToolbox/teach/masked-priming.html">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/background.css?v=1.0">
+  <link rel="stylesheet" href="../css/teach.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Masked priming experiment online: a 50 ms word in the browser", "description": "A word is on the screen for a twentieth of a second. Does it change the next answer? A masked priming experiment for a class, with a check that the hidden word was really shown, a lesson plan and a worksheet.", "url": "https://shir-openu.github.io/PrimingToolbox/teach/masked-priming.html", "inLanguage": "en", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Shir Sivroni"}, "learningResourceType": ["Lesson plan", "Worksheet", "Interactive experiment"], "educationalLevel": ["High school", "Undergraduate"], "timeRequired": "PT15M"}</script>
+</head>
+<body>
+
+  <!-- Animated Background -->
+  <div class="animated-background">
+    <div class="wave-container">
+      <svg class="wave wave-teal" viewBox="0 0 1440 320" preserveAspectRatio="none">
+        <path d="M0,160 C320,220 420,100 720,160 C1020,220 1120,100 1440,160 L1440,320 L0,320 Z"></path>
+      </svg>
+      <svg class="wave wave-pink" viewBox="0 0 1440 320" preserveAspectRatio="none">
+        <path d="M0,200 C280,260 380,140 680,200 C980,260 1080,140 1440,200 L1440,320 L0,320 Z"></path>
+      </svg>
+      <svg class="wave wave-wine" viewBox="0 0 1440 320" preserveAspectRatio="none">
+        <path d="M0,240 C240,300 340,180 640,240 C940,300 1040,180 1440,240 L1440,320 L0,320 Z"></path>
+      </svg>
+    </div>
+    <div class="particles">
+      <div class="particle particle-teal" style="left: 10%; top: 20%;"></div>
+      <div class="particle particle-pink" style="left: 30%; top: 60%;"></div>
+      <div class="particle particle-wine" style="left: 50%; top: 30%;"></div>
+      <div class="particle particle-teal" style="left: 70%; top: 70%;"></div>
+      <div class="particle particle-pink" style="left: 90%; top: 40%;"></div>
+      <div class="particle particle-wine" style="left: 20%; top: 80%;"></div>
+    </div>
+  </div>
+
+  <main class="teach">
+    <nav class="teach-bar"><a href="../index.html">&larr; PrimingToolbox</a><a href="index.html">All lessons</a></nav>
+    <h1>Masked priming</h1>
+    <p class="teach-sub">Can a word you hardly noticed speed you up?</p>
+    <ul class="teach-facts"><li>About 2 minutes, 24 trials after 4 for practice</li><li>Computer with a keyboard</li><li>English words</li></ul>
+    <div class="teach-run no-print">
+      <a class="btn" href="../index.html?open=masked" target="_blank" rel="noopener">Run the experiment</a>
+      <button class="btn btn-secondary" type="button" id="print-sheet">Print the worksheet</button>
+      <div class="teach-link"><label for="class-link">Link for your class</label>
+        <input id="class-link" type="text" readonly value="https://shir-openu.github.io/PrimingToolbox/?open=masked">
+        <button class="btn btn-secondary" type="button" id="copy-link">Copy</button></div>
+      <label class="teach-off"><input type="checkbox" id="save-off"> Save no answers (<a href="../what-is-saved.html">what is saved</a>)</label>
+    </div>
+    <h2>What students do</h2>
+    <p>A row of # signs, then a word in small letters for about a twentieth of a second, then letters in CAPITALS. Students decide whether the capitals are a real word: J for a word, F for a nonword. The hidden word is either the same word (table, TABLE) or another one (river, TABLE).</p>
+    <h2>A lesson of 16 minutes</h2>
+    <ol class="teach-plan">
+      <li><span class="min">2 min</span><span>Explain the task. The first screen tells the students that there is a hidden word.</span></li>
+      <li><span class="min">3 min</span><span>Everybody opens the link and does the task, each at a computer.</span></li>
+      <li><span class="min">3 min</span><span>First read the line "Prime check" on the results screen: in how many trials the hidden word was on the screen, and for how long. A run that failed the check is done again.</span></li>
+      <li><span class="min">3 min</span><span>Each student writes down two averages, "repetition prime" and "unrelated prime", and what they saw between the # signs and the capitals.</span></li>
+      <li><span class="min">5 min</span><span>Compare the class averages and discuss.</span></li>
+    </ol>
+    <h2>What usually happens</h2>
+    <p>In the laboratory people are faster when the hidden word is the same word (Forster and Davis, 1984). There it takes many trials and many people. Here each average of a student rests on six trials, so a whole class may well find no difference. That is a good question for the lesson: how many trials would you need?</p>
+    <h2>Questions to discuss</h2>
+    <p class="teach-note no-print">Press a question to see an answer.</p>
+    <details><summary>How can we know that nobody saw the hidden word?</summary><p>Asking is not enough: people may see a part of it, or guess. Laboratories test it separately, by asking the same people to choose between two words.</p></details>
+    <details><summary>If the class finds no difference, is there no effect?</summary><p>Either there is none, or there were too few trials to see it. An experiment has to be large enough before "nothing" means something.</p></details>
+    <details><summary>Why does the page check that the hidden word was on the screen?</summary><p>Most screens draw 60 pictures a second, so 50 ms is only three of them, and a busy computer can skip them. An experiment that does not check this may measure nothing.</p></details>
+    <h2>Go further</h2>
+    <p><b>Change the time.</b> In <a href="../index.html?edit=masked" target="_blank" rel="noopener">the builder</a> set the hidden word to 20, 50 and 150 ms, and compare what students report seeing.</p>
+    <p><b>More trials.</b> The same screen has "Passes through the item set": up to five times as many trials.</p>
+    <h2>Good to know</h2>
+    <p>Close other windows and tabs before the run. A computer that is busy with something else is the usual reason for a failed check.</p>
+    <h2>Sources</h2>
+    <div class="teach-refs">
+      <p>Forster, K. I., and Davis, C. (1984). Repetition priming and frequency attenuation in lexical access. <i>Journal of Experimental Psychology: Learning, Memory, and Cognition, 10</i>(4), 680-698. <a href="https://doi.org/10.1037/0278-7393.10.4.680" target="_blank" rel="noopener">doi.org/10.1037/0278-7393.10.4.680</a></p>
+      <p>Kouider, S., and Dehaene, S. (2007). Levels of processing during non-conscious perception: a critical review of visual masking. <i>Philosophical Transactions of the Royal Society B, 362</i>(1481), 857-875. <a href="https://doi.org/10.1098/rstb.2007.2093" target="_blank" rel="noopener">doi.org/10.1098/rstb.2007.2093</a></p>
+    </div>
+    <section class="sheet" id="worksheet">
+      <h2>Worksheet: Masked priming</h2>
+      <p class="sheet-name">Name <span class="gap wide"></span> Date <span class="gap"></span></p>
+      <ol>
+        <li>Before you start: what do you expect to happen?<div class="line"></div></li>
+        <li>Prime check: the hidden word was on the screen in <span class="gap"></span> of 24 trials, for about <span class="gap"></span> ms.</li>
+        <li>The averages<table><tr><th></th><th>My result</th><th>The class</th></tr><tr><th>Hidden word: the same word</th><td>ms</td><td>ms</td></tr><tr><th>Hidden word: another word</th><td>ms</td><td>ms</td></tr><tr><th>Difference (the second minus the first)</th><td>ms</td><td>ms</td></tr></table></li>
+        <li>What did you see between the # signs and the capitals?<div class="line"></div></li>
+        <li>What did the experiment change (the independent variable), and what did it measure (the dependent variable)?<div class="line"></div><div class="line"></div></li>
+        <li>What was kept the same for everybody?<div class="line"></div></li>
+        <li>Your conclusion, in one sentence:<div class="line"></div><div class="line"></div></li>
+        <li>One thing that could have changed your own result:<div class="line"></div></li>
+      </ol>
+      <p class="sheet-from">shir-openu.github.io/PrimingToolbox/teach</p>
+    </section>
+    <nav class="teach-others no-print"><h2>Other lessons</h2><a href="stroop.html"><b>The Stroop effect</b><span>Why is it hard to say BLUE when the word is RED?</span></a><a href="semantic-priming.html"><b>Semantic priming</b><span>Does DOCTOR make NURSE easier to recognize?</span></a><a href="word-fragments.html"><b>Word fragments and implicit memory</b><span>Does a word you met a minute ago help you now?</span></a></nav>
+  </main>
+
+  <script>
+    (function () {
+      var box = document.getElementById('class-link'), off = document.getElementById('save-off');
+      var plain = box.value, run = document.querySelector('.teach-run a.btn'), href = run.getAttribute('href');
+      function set() {
+        box.value = plain + (off.checked ? '&save=off' : '');
+        run.setAttribute('href', href + (off.checked ? '&save=off' : ''));
+      }
+      off.addEventListener('change', set);
+      set();                                     // a browser may bring back a ticked box
+      document.getElementById('copy-link').addEventListener('click', function () {
+        var button = this;
+        box.select();
+        function done() { button.textContent = 'Copied'; setTimeout(function () { button.textContent = 'Copy'; }, 1500); }
+        if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(done, function () { document.execCommand('copy'); done(); });
+        else { document.execCommand('copy'); done(); }
+      });
+      document.getElementById('print-sheet').addEventListener('click', function () {
+        document.body.classList.add('only-sheet');
+        window.print();
+      });
+      window.addEventListener('afterprint', function () { document.body.classList.remove('only-sheet'); });
+    })();
+  </script>
+
+  <footer class="site-footer">
+    &copy; Shir Sivroni<span class="sep">|</span><a href="../teach/index.html">For teachers</a><span class="sep">|</span><a href="../what-is-saved.html">What is saved</a>
+  </footer>
+
+<!-- page-load counter; GitHub publishes no analytics for Pages. Source: PRIMING_TOOLBOX/TOOLS/build_beacon.py -->
+<script src="https://shir-openu.github.io/beacon.js" defer></script>
+</body>
+</html>

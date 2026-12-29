@@ -1,3 +1,11 @@
+/*
+ * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
+ * line here, so any earlier state can be recovered if something goes wrong.
+ *
+ *   before the ignored-repetition probes shared one letter with the prime and no more, and
+ *   closing the task at "practice finished" stopped it, 2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/negative_fab.js
+ */
 /**
  * =====================================================
  * PrimingToolbox - Negative Priming (V2 _fab)
@@ -208,6 +216,12 @@ window.NegativePriming = {
   close: function () {
     this.detachKeys();
     this._clearTimers();
+    // the "press a key to begin" listener of the practice-finished screen: left on the page, that
+    // key would later start a scored block inside the closed task
+    if (this._practiceGo) {
+      document.removeEventListener('keydown', this._practiceGo);
+      this._practiceGo = null;
+    }
     this.state.awaiting = false;
     var ov = document.getElementById('negative-overlay');
     if (ov) ov.style.display = 'none';
@@ -237,8 +251,10 @@ window.NegativePriming = {
         if (!rest.length) return;
         var primeDist = rest[Math.floor(Math.random() * rest.length)];
 
-        // ignored repetition: the ignored letter is now the one to name
-        var irRest = L.filter(function (x) { return x !== primeDist; });
+        // ignored repetition: the ignored letter is now the one to name, and nothing else is
+        // repeated. (The letter that had just been named could come back as the one to ignore.)
+        var irRest = L.filter(function (x) { return x !== primeDist && x !== primeTarget; });
+        if (!irRest.length) irRest = L.filter(function (x) { return x !== primeDist; });
         if (irRest.length) {
           pairs.push({
             condition: 'ignored-repetition',
@@ -319,8 +335,11 @@ window.NegativePriming = {
         var go = function (e) {
           if (self.data.letters.indexOf((e.key || '').toUpperCase()) === -1) return;
           document.removeEventListener('keydown', go);
+          self._practiceGo = null;
           self.beginScored();
         };
+        if (this._practiceGo) document.removeEventListener('keydown', this._practiceGo);
+        this._practiceGo = go;
         document.addEventListener('keydown', go);
         return;
       }

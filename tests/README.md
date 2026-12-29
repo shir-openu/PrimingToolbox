@@ -85,8 +85,11 @@ Two ways of checking deployment that do **not** work, both learned on
 |---|---|
 | `abcd_panel` | the ABCD panel on every setup screen describes the experiment that actually runs, not an idealised one |
 | `amp_neutral_baseline` | AMP runs a neutral third condition, no target ideograph repeats within a session, and the two movements are reported separately |
+| `balanced_material` | both conditions of an experiment get the same words equally often, drawn anew in every run |
+| `brief_primes_painted` | a brief prime is really painted, and for the time that was asked - by the browser's own record |
 | `builder_close` | abandoning a Template Builder leaves the experiment runnable |
 | `builders` | the two Build From Scratch pages |
+| `class_pages` | what the pages for teachers say is what the experiments do; their links, the worksheet, `?save=off` |
 | `csv_export` | the download parses as CSV — a quote or comma in a stimulus does not shift the columns. This is the file the analysis is run on |
 | `data_rescue` | a run whose database is unreachable is not lost: local copy, visible warning, download button |
 | `definition_check` | the A/S/M definition check is capable of saying **no** |
@@ -95,6 +98,7 @@ Two ways of checking deployment that do **not** work, both learned on
 | `engine_correctness` | the generic engine's scoring, feedback and statistics, plus HTML injection through participant links |
 | `evaluative_rating_lock` | one rating per trial, attributed to the right shape |
 | `external_id` | the recruitment-platform ID is asked for before the experiment opens, duplicates are turned away, and a broken check does not strand a real participant |
+| `get_my_data_all_tables` | a researcher gets every row of every table, also past 1000, and only with the e-mail address and the experiment ID |
 | `leftovers` | a result written nowhere, and a listener that outlived its experiment |
 | `no_prime_baseline` | a blank Prime cell is a real design and actually runs |
 | `paradigms_endtoend` | every paradigm played through to its results screen, then a real participant link opened for each |
@@ -106,6 +110,7 @@ Two ways of checking deployment that do **not** work, both learned on
 | `reaction_time_clock` | reaction times are measured on a monotonic clock, so a wall-clock jump cannot record a negative RT |
 | `response_keys` | the keys shown on screen are the keys the task accepts |
 | `schema_drift` | a column the table does not have costs that column, not the whole run |
+| `stroop_one_language` | the Stroop task in one language, without the second half and without a language comparison |
 | `template_editing` | a user can change a template and adjust it into their own experiment |
 | `timing_settings` | timing settings survive from where they are set to where they are used |
 | `zero_is_not_a_measurement` | a missing condition is never reported as 0 ms, 0.00 on a 1-7 scale, or NaN |

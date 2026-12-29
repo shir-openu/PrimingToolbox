@@ -1,3 +1,11 @@
+/*
+ * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
+ * line here, so any earlier state can be recovered if something goes wrong.
+ *
+ *   before the priming structure of each event was drawn for every run and balanced
+ *   within each kind of sentence, 2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/syntactic_fab.js
+ */
 /**
  * =====================================================
  * PrimingToolbox - Syntactic (Structural) Priming (V2 _fab)
@@ -307,12 +315,19 @@ window.SyntacticPriming = {
     var self = this;
     var trials = [];
     var passes = isPractice ? 1 : this.repetitions;
+    // Which structure primes which event is drawn for every run: by the place in the list, as it
+    // was, an event was primed by the same structure for every participant, so the structure could
+    // not be told from the event. The two structures alternate within each kind of sentence, and
+    // the same order serves every pass, so over two passes each event is primed by both.
+    var order = PTA.shuffleArray(this.data.items.slice());
+    var start = Math.random() < 0.5 ? 0 : 1;
     for (var r = 0; r < passes; r++) {
-      this.data.items.forEach(function (item, i) {
+      var seen = {};
+      order.forEach(function (item) {
         var forms = self.formsFor(item.set);
-        // Alternate which structure primes so both are tested equally often.
-        var primeForm = forms[(i + r) % 2];
-        trials.push({ item: item, primeForm: primeForm, isPractice: !!isPractice });
+        var place = seen[item.set] || 0;
+        seen[item.set] = place + 1;
+        trials.push({ item: item, primeForm: forms[(place + start + r) % 2], isPractice: !!isPractice });
       });
     }
     trials = PTA.shuffleArray(trials);

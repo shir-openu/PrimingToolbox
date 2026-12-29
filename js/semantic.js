@@ -2,6 +2,10 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before the prime was shown for whole screen frames, measured and saved, the SOA on
+ *   record became the one really run, and the demonstration 60 trials (it was 300), 2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/semantic.js
+ *
  *   before the CSV cells were escaped, 2026-08-12
  *   https://github.com/shir-openu/PrimingToolbox/blob/da8061a/js/semantic.js
  *
@@ -180,8 +184,13 @@ window.Semantic = {
   userExperimentId: '',
   /** @type {boolean} Whether running in participant mode (via URL) */
   isParticipantMode: false,
-  /** @type {number} Repetitions per condition */
-  trialsPerCondition: 10,
+  /**
+   * How many times the whole list of pairs and nonwords runs. Twice = 60 trials, about three
+   * minutes. (It was ten times = 300 trials, about fourteen minutes: almost nobody who opened
+   * the demonstration ever reached its results.) The builder offers more for a study.
+   * @type {number}
+   */
+  trialsPerCondition: 2,
   /** @type {boolean} Whether to show accuracy feedback */
   showFeedback: true,
 
@@ -198,6 +207,7 @@ window.Semantic = {
     // and the feedback/ITI advance timers were not, and close() cleared none
     // of them - so the chain survived the overlay closing.
     PTK.timers(this);
+    PTK.brief(this, 'semantic-overlay');
     console.log('Semantic Priming module initialized');
   },
 
@@ -359,6 +369,7 @@ window.Semantic = {
    * Generates trials, shows trial screen.
    */
   start: function() {
+    this._brief.watch();
     this.state.trials = this.generateTrials();
     this.state.currentTrial = 0;
     this.state.results = [];
@@ -406,20 +417,29 @@ window.Semantic = {
    * @param {HTMLElement} stimulus - Display element
    */
   showPrime: function(trial, stimulus) {
-    // Phase 2: Prime
+    // Phase 2: Prime, for whole screen frames, and measured (PTK.brief)
     this.state.phase = 'prime';
-    // trial.prime is config-derived and reachable from a ?semantic= link, so it
-    // must never be parsed as HTML. See PTK.showText.
-    PTK.showText(stimulus, trial.prime, 'semantic-prime');
 
     // Calculate ISI timing
     // SOA = time from prime onset to target onset
     // If primeDuration = 200ms and SOA = 250ms, then ISI = 50ms
-    const isiDuration = Math.max(0, this.timing.soa - this.timing.primeDuration);
+    const isiDuration = this.realSoa() - this.timing.primeDuration;
 
-    this._after(() => {
-      this.showISI(trial, stimulus, isiDuration);
-    }, this.timing.primeDuration);
+    this._primeRecord = this._brief.show({
+      ms: this.timing.primeDuration,
+      // trial.prime is config-derived and reachable from a ?semantic= link, so it
+      // must never be parsed as HTML. See PTK.showText.
+      draw: () => PTK.showText(stimulus, trial.prime, 'semantic-prime', { display: 'inline-block' }),
+      next: () => this.showISI(trial, stimulus, isiDuration)
+    });
+  },
+
+  /**
+   * The SOA that is really run. The target cannot come before the prime is over, so a setting
+   * shorter than the prime is run - and is now recorded - as the prime's own duration.
+   */
+  realSoa: function() {
+    return Math.max(this.timing.soa, this.timing.primeDuration);
   },
 
   /**
@@ -427,6 +447,7 @@ window.Semantic = {
    * @param {Object} trial - Current trial object
    * @param {HTMLElement} stimulus - Display element
    * @param {number} duration - ISI duration in ms
+   * @returns {?HTMLElement} the target when no blank comes before it, else null
    */
   showISI: function(trial, stimulus, duration) {
     // Phase 3: ISI (blank or mask)
@@ -435,11 +456,11 @@ window.Semantic = {
 
     if (duration > 0) {
       this._after(() => {
-        this.showTarget(trial, stimulus);
+        this._brief.later(this._primeRecord, this.showTarget(trial, stimulus));
       }, duration);
-    } else {
-      this.showTarget(trial, stimulus);
+      return null;
     }
+    return this.showTarget(trial, stimulus);
   },
 
   /**
@@ -447,11 +468,12 @@ window.Semantic = {
    * Starts response timing and sets timeout.
    * @param {Object} trial - Current trial object
    * @param {HTMLElement} stimulus - Display element
+   * @returns {HTMLElement} the target's element
    */
   showTarget: function(trial, stimulus) {
     // Phase 4: Target
     this.state.phase = 'target';
-    PTK.showText(stimulus, trial.target, 'semantic-target');
+    const target = PTK.showText(stimulus, trial.target, 'semantic-target', { display: 'inline-block' });
     this.state.stimulusOnset = performance.now();
     this.state.awaitingResponse = true;
 
@@ -461,6 +483,7 @@ window.Semantic = {
         this.handleResponse(null, true); // timeout
       }
     }, this.timing.responseTimeout);
+    return target;
   },
 
   /**
@@ -494,7 +517,8 @@ window.Semantic = {
       response: response,
       correct: correct,
       timeout: timeout,
-      soa: this.timing.soa
+      soa: this.realSoa(),
+      primeShown: this._brief.onScreen(this._primeRecord)      // what the screen did, beside what was asked
     });
 
     this.state.awaitingResponse = false;
@@ -584,8 +608,12 @@ window.Semantic = {
     document.getElementById('semantic-priming-effect').textContent = PTA.showMean(primingEffect);
     document.getElementById('semantic-accuracy').textContent = accuracy + '%';
 
+    // Was the prime on the screen at all? Said above the numbers in every run.
+    const primeCheck = PTK.primeCheck('semantic-results', this.state.results.map(r => r.primeShown),
+      this.timing.primeDuration);
+
     // Generate explanation
-    const explanation = this.generateExplanation(relatedRT, unrelatedRT, primingEffect);
+    const explanation = primeCheck.reading || this.generateExplanation(relatedRT, unrelatedRT, primingEffect);
     document.getElementById('semantic-explanation').textContent = explanation;
 
     // Save to Supabase
@@ -657,7 +685,9 @@ window.Semantic = {
       correct: r.correct,
       rt: r.rt,
       timeout: r.timeout || false,
-      soa: r.soa,
+      soa: Math.round(r.soa),
+      prime_duration: Math.round(this.timing.primeDuration),
+      prime_actual_ms: PTK.shownMs(r.primeShown),
       experimenter_email: this.experimenterEmail || null,
       user_experiment_id: this.userExperimentId || null
     }));
@@ -703,7 +733,7 @@ window.Semantic = {
       return;
     }
 
-    const headers = ['Trial', 'Prime', 'Target', 'Target Type', 'Condition', 'Response', 'Correct', 'RT (ms)', 'SOA (ms)'];
+    const headers = ['Trial', 'Prime', 'Target', 'Target Type', 'Condition', 'Response', 'Correct', 'RT (ms)', 'SOA (ms)', 'Prime on Screen (ms)'];
     const rows = this.state.results.map((r, i) => [
       i + 1,
       r.prime,
@@ -713,7 +743,8 @@ window.Semantic = {
       r.response || 'timeout',
       r.correct ? 'Yes' : 'No',
       r.rt ? Math.round(r.rt) : 'timeout',
-      r.soa
+      r.soa,
+      PTK.shownMs(r.primeShown)
     ]);
 
     const csvContent = [headers, ...rows].map(row => row.map(PTA.csvCell).join(',')).join('\n');
@@ -742,7 +773,7 @@ window.Semantic = {
     }
 
     const rawData = [
-      ['Trial', 'Prime', 'Target', 'Target Type', 'Condition', 'Response', 'Correct', 'RT (ms)', 'SOA (ms)'],
+      ['Trial', 'Prime', 'Target', 'Target Type', 'Condition', 'Response', 'Correct', 'RT (ms)', 'SOA (ms)', 'Prime on Screen (ms)'],
       ...this.state.results.map((r, i) => [
         i + 1,
         r.prime,
@@ -752,7 +783,8 @@ window.Semantic = {
         r.response || 'timeout',
         r.correct ? 'Yes' : 'No',
         r.rt ? Math.round(r.rt) : 'timeout',
-        r.soa
+        r.soa,
+        PTK.shownMs(r.primeShown)
       ])
     ];
 

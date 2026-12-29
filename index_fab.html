@@ -59,9 +59,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="author" content="Dr. Shir Sivroni">
-  <meta name="description" content="PrimingToolbox - A universal platform for priming experiments based on the ABCD framework (Sivroni, 2025)">
+  <meta name="description" content="Free psychology experiments in the browser, for classes and for research: Stroop, semantic priming, masked priming, implicit memory and more. Run one, change it, send a link. Based on the ABCD framework (Sivroni, 2025).">
 
-  <title>PrimingToolbox</title>
+  <title>PrimingToolbox - free online psychology experiments: Stroop, semantic and masked priming</title>
+  <!-- one address for search engines, whatever ?open= or index_fab.html somebody links to -->
+  <link rel="canonical" href="https://shir-openu.github.io/PrimingToolbox/">
 
   <!-- An empty data: icon, so the browser stops asking for /favicon.ico.
        The site ships no favicon, so every visit logged
@@ -154,6 +156,7 @@
     <main class="main">
       <h1>PrimingToolbox</h1>
       <p class="subtitle">A universal platform for priming experiments</p>
+      <p class="subtitle"><a href="teach/index.html" style="color:#35d6d6;">For teachers: four experiments with a lesson plan and a worksheet</a></p>
 
       <!-- Module Cards - Two Column Layout -->
       <div class="modules-layout">
@@ -595,8 +598,9 @@
           </div>
           <div class="language-select-group">
             <label>Language 2 (Secondary)</label>
-            <select id="language2">
-              <option value="he">Hebrew</option>
+            <select id="language2" onchange="Stroop.describeSetup()">
+              <option value="none">None - one language only</option>
+              <option value="he" selected>Hebrew</option>
               <option value="en">English</option>
               <option value="es">Spanish</option>
               <option value="fr">French</option>
@@ -952,7 +956,7 @@
             <div class="params-grid">
               <div class="param-group">
                 <label for="builder-lang1">Language 1 (Primary)</label>
-                <select id="builder-lang1">
+                <select id="builder-lang1" onchange="Stroop.builderLanguagesChanged()">
                   <option value="en">English</option>
                   <option value="he">Hebrew</option>
                   <option value="es">Spanish</option>
@@ -967,8 +971,9 @@
 
               <div class="param-group">
                 <label for="builder-lang2">Language 2 (Secondary)</label>
-                <select id="builder-lang2">
-                  <option value="he">Hebrew</option>
+                <select id="builder-lang2" onchange="Stroop.builderLanguagesChanged()">
+                  <option value="none">None - one language only</option>
+                  <option value="he" selected>Hebrew</option>
                   <option value="en">English</option>
                   <option value="es">Spanish</option>
                   <option value="fr">French</option>
@@ -1132,7 +1137,7 @@
               תראה/י רצף של שני פריטים:<br>
               1. קודם מופיעה <strong style="color: #667eea;">מילת תיחול</strong> לזמן קצר<br>
               2. אחר כך מופיע <strong style="color: #ff4db8;">גירוי מטרה</strong> - האם זו מילה אמיתית או מילה בדויה?<br><br>
-              <span style="color: #4ade80;">J = מילה אמיתית</span> | <span style="color: #ff6b6b;">F = מילה בדויה</span><br><br>
+              <span style="color: #4ade80;">&rarr; = מילה אמיתית</span> | <span style="color: #ff6b6b;">&larr; = מילה בדויה</span><br><br>
               <span style="color: #ffff44;">הגיב/י מהר ומדויק ככל האפשר!</span>
             </p>
           </div>
@@ -1469,9 +1474,11 @@
               <div class="param-group">
                 <label for="semantic-builder-trials">Trials per Condition</label>
                 <select id="semantic-builder-trials">
-                  <option value="5">5 (Quick - ~150 trials)</option>
-                  <option value="10" selected>10 (Standard - ~300 trials)</option>
-                  <option value="20">20 (Extended - ~600 trials)</option>
+                  <option value="1">1 (~30 trials, about 1.5 minutes)</option>
+                  <option value="2" selected>2 (class demonstration - ~60 trials, about 3 minutes)</option>
+                  <option value="5">5 (~150 trials, about 7 minutes)</option>
+                  <option value="10">10 (~300 trials, about 14 minutes)</option>
+                  <option value="20">20 (~600 trials, about 28 minutes)</option>
                 </select>
                 <!-- This said "More trials = more reliable results", which is
                      only half of it. The number is how many times the WHOLE
@@ -1613,7 +1620,7 @@
               <h4 style="color: #ff4db8; margin-bottom: 8px;">Phase 2: Rating</h4>
               <p style="color: #9aa6b2; font-size: 0.9rem; line-height: 1.5;">
                 Rate how pleasant each stimulus feels.<br>
-                <strong>Use scale 1-7</strong> or keyboard keys.
+                <strong>Use scale 1-<span id="ec-scale-max">7</span></strong> or keyboard keys.
               </p>
             </div>
           </div>
@@ -2087,7 +2094,7 @@
               1. תמונה מהבהבת לרגע קצר<br>
               2. תו סיני מופיע<br>
               3. שפוט/י את התו כ<strong style="color: #4ade80;">נעים</strong> או <strong style="color: #ff6b6b;">לא נעים</strong><br><br>
-              <span style="color: #4ade80;">I = נעים</span> | <span style="color: #ff6b6b;">E = לא נעים</span><br><br>
+              <span style="color: #4ade80;">&rarr; = נעים</span> | <span style="color: #ff6b6b;">&larr; = לא נעים</span><br><br>
               <strong style="color: #ffff44;">חשוב: שפוט/י רק את התו הסיני, לא את התמונה!</strong>
             </p>
           </div>
@@ -2331,10 +2338,10 @@
             <div class="param-group">
               <label for="amp-builder-trials">Trials per Condition</label>
               <select id="amp-builder-trials">
-                <option value="6">6 (Quick - 12 trials total)</option>
-                <option value="12" selected>12 (Standard - 24 trials)</option>
-                <option value="24">24 (Extended - 48 trials)</option>
-                <option value="36">36 (Research - 72 trials)</option>
+                <option value="6">6 (Quick - 18 trials: positive, negative and neutral)</option>
+                <option value="12" selected>12 (Standard - 36 trials)</option>
+                <option value="24">24 (Extended - 72 trials)</option>
+                <option value="36">36 (Research - 108 trials)</option>
               </select>
               <div class="param-hint">More trials = more reliable results</div>
             </div>
@@ -2744,10 +2751,10 @@
       if (!window.PTA || !PTA.Engine || typeof PTA.Engine.showTarget !== 'function') return;
       const baseShowTarget = PTA.Engine.showTarget;
       PTA.Engine.showTarget = function (trial) {
-        baseShowTarget.call(this, trial);
+        const target = baseShowTarget.call(this, trial);       // its paint is the end of the prime
         const pres = (this.config && this.config.presentation) || {};
         const ms = Number(pres.target_duration_ms);
-        if (!Number.isFinite(ms) || ms <= 0) return;
+        if (!Number.isFinite(ms) || ms <= 0) return target;
         const engine = this;
         const trialAtSchedule = engine.state && engine.state.currentTrial;
         setTimeout(function () {
@@ -2759,6 +2766,7 @@
             engine.elements.stimulusDisplay.innerHTML = '';
           }
         }, ms);
+        return target;
       };
     })();
 
@@ -2857,7 +2865,7 @@
           },
           targets: {
             type: 'text',
-            items: ['NURSE', 'BUTTER', 'CHAIR', 'WING']
+            items: ['NURSE', 'BUTTER', 'CHAIR', 'WING', 'SLONT', 'FLIRP', 'BRANE', 'NARP']   // the last four are not words
           },
           presentation: {
             mode: 'sequential',
@@ -2872,7 +2880,18 @@
           },
           trials: {
             randomize: true,
-            repetitions: 2
+            // Every target four times: a word twice after its related prime and once after each of
+            // two others, a non-word once after each prime. (Every prime used to be paired with every
+            // word, with no conditions and no non-words: no right answer and no effect to compute.)
+            pairings: [0, 1, 2, 3].flatMap(t => [
+              { primeIndex: t, targetIndex: t, condition: 'related', correctResponse: 'word' },
+              { primeIndex: t, targetIndex: t, condition: 'related', correctResponse: 'word' },
+              { primeIndex: (t + 1) % 4, targetIndex: t, condition: 'unrelated', correctResponse: 'word' },
+              { primeIndex: (t + 2) % 4, targetIndex: t, condition: 'unrelated', correctResponse: 'word' },
+              ...[0, 1, 2, 3].map(p => ({ primeIndex: p, targetIndex: 4 + t, condition: 'nonword', correctResponse: 'nonword' }))
+            ]),
+            repetitions: 1,
+            contrast: ['unrelated', 'related']          // the effect: the first minus the second
           },
           data: {
             save_to_supabase: true,
@@ -2904,7 +2923,15 @@
           },
           trials: {
             randomize: true,
-            repetitions: 2
+            // The first two primes and the first two targets are the pleasant ones, so every prime
+            // and every target serves equally often in both conditions.
+            pairings: [0, 1, 2, 3].flatMap(p => [0, 1, 2, 3].map(t => ({
+              primeIndex: p, targetIndex: t,
+              condition: (p < 2) === (t < 2) ? 'congruent' : 'incongruent',
+              correctResponse: t < 2 ? 'positive' : 'negative'
+            }))),
+            repetitions: 2,
+            contrast: ['incongruent', 'congruent']      // the effect: the first minus the second
           },
           data: {
             save_to_supabase: true,
@@ -3372,17 +3399,21 @@
           </div>
         `).join('');
 
-        // The contrast is only stated when there are exactly two conditions.
-        // With three or more, "which minus which" is the experimenter's
-        // decision, not something to guess at.
+        // The contrast is only stated when there are exactly two conditions, or when the design
+        // names it (trials.contrast). With three or more, "which minus which" is otherwise the
+        // experimenter's decision, not something to guess at.
         let contrast = '';
-        if (conds.length === 2) {
-          const diff = conds[1].meanRT - conds[0].meanRT;
+        const named = window.currentConfig && currentConfig.trials && currentConfig.trials.contrast;
+        const [first, second] = named
+          ? named.map(name => conds.find(c => c.condition === name))
+          : (conds.length === 2 ? [conds[1], conds[0]] : []);
+        if (first && second) {
+          const diff = first.meanRT - second.meanRT;
           contrast = `
           <div class="result-card" style="grid-column: span 2; background: rgba(47, 212, 196, 0.1); border-color: rgba(47, 212, 196, 0.5);">
             <h3 style="color: #2fd4c4;">Difference</h3>
             <div class="result-value" style="color: #2fd4c4;">${Math.round(diff)}</div>
-            <div class="result-unit">ms (${esc(conds[1].condition)} &minus; ${esc(conds[0].condition)})</div>
+            <div class="result-unit">ms (${esc(first.condition)} &minus; ${esc(second.condition)})</div>
           </div>`;
         }
 
@@ -3584,18 +3615,10 @@
       // experiment_results alone, so anyone who ran either of those paradigms
       // was told "Found 0 trials from your experiment" - a confident sentence,
       // wrong, and with nothing to suggest the data was somewhere else.
-      //
-      // ec_results and subliminal_results have row-level security on with an
-      // INSERT policy and no SELECT policy. PostgREST answers a blocked read
-      // with an empty list and status 200, not an error, so a zero from those
-      // two cannot be reported as "nothing there" without saying what else it
-      // might mean. sql/allow_reading_ec_and_subliminal.sql adds the policies.
       const TABLES = ['experiment_results', 'ec_results', 'subliminal_results'];
-      const NO_READ_POLICY = { ec_results: true, subliminal_results: true };
 
       const rows = [];
       const failures = [];
-      let blockedEmpty = false;
 
       for (const table of TABLES) {
         const { data, error } = await PTA.fetchExperimenterData(table, email, expId);
@@ -3604,11 +3627,7 @@
           failures.push(table + ': ' + error.message);
           continue;
         }
-        if (data && data.length) {
-          data.forEach(r => rows.push(Object.assign({ source_table: table }, r)));
-        } else if (NO_READ_POLICY[table]) {
-          blockedEmpty = true;
-        }
+        (data || []).forEach(r => rows.push(Object.assign({ source_table: table }, r)));
       }
 
       if (!rows.length && failures.length === TABLES.length) {
@@ -3619,10 +3638,9 @@
       retrievedData = rows;
 
       let message = `Found ${rows.length} trials from your experiment.`;
-      if (blockedEmpty) {
-        message += ' Evaluative conditioning and subliminal priming store their'
-                 + ' trials in separate tables that this key cannot read, so'
-                 + ' they would show as zero even if they hold data.';
+      if (!rows.length) {
+        message += ' Both the e-mail address and the experiment ID have to be exactly as they were'
+                 + ' typed in the builder, capital letters included.';
       }
       if (failures.length) {
         message += ' Could not read: ' + failures.join('; ') + '.';
@@ -3689,6 +3707,9 @@
       }
       sel.value = type;
       showTryExperiment();
+      // ?open=stroop&languages=en runs it in English only, languages=en,es in two languages
+      const languages = (new URLSearchParams(window.location.search).get('languages') || '').split(',');
+      if (type === 'stroop' && languages[0]) Stroop.setLanguages(languages[0], languages[1]);
       return true;
     }
 
@@ -3726,7 +3747,7 @@
 
     // Community function
     function showCommunity() {
-      window.open('https://github.com/shir-openu/PrimingToolbox/discussions', '_blank');
+      window.open('https://github.com/shir-openu/PrimingToolbox/issues', '_blank');
     }
 
     // Check for config in URL (participant mode)
@@ -3790,7 +3811,7 @@
   </script>
 
   <footer class="site-footer">
-    &copy; Shir Sivroni
+    &copy; Shir Sivroni<span class="sep">|</span><a href="teach/index.html">For teachers</a><span class="sep">|</span><a href="what-is-saved.html">What is saved</a>
   </footer>
 
 

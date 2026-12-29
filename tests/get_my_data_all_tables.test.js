@@ -1,22 +1,17 @@
-// "Get My Data" asks every table the platform writes to.
+// "Get My Data" gives a researcher all the rows of the experiment, and only theirs.
 //
-// fetchMyData() queried experiment_results and nothing else. Evaluative
-// conditioning writes to ec_results and subliminal priming to
-// subliminal_results, so an experimenter who ran either of those was told
+// WHAT THIS GUARDS
+//   2026-08-12  It asked experiment_results and nothing else, so whoever ran evaluative conditioning or
+//               subliminal priming was told "Found 0 trials from your experiment".
+//   2026-12-28  It stopped after the first 1000 rows without a word: the database gives no more to one
+//               question. It read the tables directly, and so could any stranger with the page's public
+//               key; now it calls a function that wants the e-mail address AND the experiment ID
+//               (sql/close_results_to_strangers.sql), and falls back to the tables where that file has
+//               not been run. And the connection test, like the check for a participant who took part
+//               already, asked for a column that does not exist: every builder said "data would NOT be
+//               saved" while it was being saved, and no second participation was ever recognised.
 //
-//     "Found 0 trials from your experiment."
-//
-// - a confident sentence, wrong, with nothing to suggest the data was sitting
-// safely in a table the query never mentioned. This is the same defect family
-// as the rest of 2026-08-12, except it is in the app the experimenter actually
-// uses rather than in a diagnostic page.
-//
-// The two extra tables have row-level security on with an INSERT policy and no
-// SELECT policy, and PostgREST answers a blocked read with an empty list and
-// status 200 - not an error. So a zero from them cannot be folded silently into
-// the total; the message has to say what a zero there might mean.
-//
-// Every request is intercepted, so this never touches the real database.
+// Every request to the database is answered here, so this never touches the real one.
 //
 // Run with:
 //   NODE_PATH=D:/Dropbox/Research/PRIMING_TOOLBOX/PRESENTATIONS/node_modules node tests/get_my_data_all_tables.test.js
@@ -29,64 +24,83 @@ function ok(name, cond, extra) {
   else { fail++; console.log('  FAIL ' + name + (extra ? '  <<' + extra + '>>' : '')); }
 }
 
-// The Supabase client sends apikey/authorization headers, so the browser sends
-// a CORS preflight first. Answering that OPTIONS with data and no CORS headers
-// fails the preflight and the real request never leaves - which looks exactly
-// like a broken page.
+// The client sends apikey/authorization headers, so the browser sends a CORS preflight first. Answering
+// that OPTIONS without CORS headers fails it, and the real request never leaves.
 const CORS = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': '*',
   'access-control-allow-methods': 'GET,POST,OPTIONS',
   'access-control-expose-headers': 'content-range'
 };
+const AT_MOST = 1000;                                            // as the real one
 
-async function run(browser, answers) {
+// answers: { table: { rows } or { status, message } }; closed: the SQL file has been run
+async function open(browser, answers, closed, address) {
   const p = await browser.newPage();
+  p.asked = [];
   await p.setCacheEnabled(false);
   await p.setRequestInterception(true);
   p.on('request', req => {
-    const m = req.url().match(/\/rest\/v1\/([a-z_]+)\?/);
-    if (!m) return req.continue();
+    const url = new URL(req.url());
+    const m = url.pathname.match(/\/rest\/v1\/(rpc\/)?([a-z_]+)$/);
+    if (!m) return /supabase\.(co|in)|workers\.dev|beacon\.js/.test(req.url()) ? req.abort() : req.continue();
     if (req.method() === 'OPTIONS') return req.respond({ status: 204, headers: CORS, body: '' });
-    const a = answers[m[1]];
-    if (a && a.status && a.status !== 200) {
-      return req.respond({ status: a.status, contentType: 'application/json', headers: CORS,
-                           body: JSON.stringify({ message: a.message || 'denied' }) });
+    const send = (status, body) => req.respond({ status, contentType: 'application/json', headers: CORS, body: JSON.stringify(body) });
+    p.asked.push((m[1] ? 'function ' : req.method() + ' ') + m[2] + ' ' + (url.searchParams.get('select') || ''));
+    const sent = m[1] ? JSON.parse(req.postData() || '{}') : {};
+    if (m[1] && !closed) {
+      return send(404, { code: 'PGRST202', message: 'Could not find the function public.' + m[2] + ' in the schema cache' });
     }
-    req.respond({ status: 200, contentType: 'application/json', headers: CORS,
-                  body: JSON.stringify((a && a.rows) || []) });
+    if (req.method() === 'POST' && !m[1]) return send(201, []);
+    if (m[2] === 'ptbx_already_took_part') return send(200, sent.p_external === 'P1');
+    if (!m[1] && /(^|,)id(,|$)/.test(url.searchParams.get('select') || '')) {
+      return send(400, { code: '42703', message: 'column ' + m[2] + '.id does not exist' });
+    }
+    const a = answers[m[1] ? sent.p_table : m[2]] || {};
+    if (a.status) return send(a.status, { message: a.message || 'denied' });
+    if (!m[1] && closed) return send(401, { code: '42501', message: 'permission denied for table ' + m[2] });
+    let rows = a.rows || [];
+    const who = m[1] ? sent.p_email : (url.searchParams.get('experimenter_email') || '').replace('eq.', '');
+    if (who && who !== 'lab@example.org') rows = [];
+    if (url.searchParams.get('external_id')) rows = rows.filter(r => 'eq.' + r.external_id === url.searchParams.get('external_id'));
+    const from = parseInt(url.searchParams.get('offset') || '0', 10);
+    const many = Math.min(AT_MOST, parseInt(url.searchParams.get('limit') || String(AT_MOST), 10));
+    send(200, rows.slice(from, from + many));
   });
-
   await p.evaluateOnNewDocument(() => {
     window.alert = function (m) { window.__alert = m; };
     window.__PTBX_NO_TELEMETRY = true;
   });
-  await p.goto(INDEX, { waitUntil: 'networkidle2' });
-  await new Promise(r => setTimeout(r, 700));
+  await p.goto(INDEX + (address || ''), { waitUntil: 'networkidle2' });
+  await new Promise(r => setTimeout(r, 500));
+  return p;
+}
 
-  const out = await p.evaluate(async () => {
-    document.getElementById('dataEmail').value = 'lab@example.org';
+async function run(browser, answers, closed, email) {
+  const p = await open(browser, answers, closed);
+  p.asked.length = 0;
+  const out = await p.evaluate(async (email) => {
+    document.getElementById('dataEmail').value = email;
     document.getElementById('dataExperimentId').value = 'exp_1';
     await fetchMyData();
-    await new Promise(r => setTimeout(r, 300));
+    await new Promise(r => setTimeout(r, 200));
+    // BARE identifier, not window.retrievedData: a top-level `let` creates no property on window
+    const got = (typeof retrievedData !== 'undefined' && retrievedData) ? retrievedData : [];
     return {
       message: (document.getElementById('dataResultsMessage') || {}).textContent || '',
       shown: (document.getElementById('dataResultsContainer') || {}).style.display,
-      // BARE identifier, not window.retrievedData. index.html declares it as
-      // `let retrievedData` at the top level of a classic script, and a
-      // top-level let creates NO property on window - the same trap as
-      // `let db` in db-viewer.html. page.evaluate runs in the page's global
-      // scope, so the bare name resolves and window.<name> is undefined.
-      rows: (typeof retrievedData !== 'undefined' && retrievedData ? retrievedData : []).length,
-      sources: Array.from(new Set(
-        (typeof retrievedData !== 'undefined' && retrievedData ? retrievedData : [])
-          .map(r => r.source_table))),
+      rows: got.length,
+      different: new Set(got.map(r => r.source_table + r.participant_id + '/' + r.trial_number)).size,
+      sources: Array.from(new Set(got.map(r => r.source_table))),
       alert: window.__alert || null
     };
-  });
+  }, email || 'lab@example.org');
+  out.asked = p.asked.slice();
   await p.close();
   return out;
 }
+
+const many = n => Array.from({ length: n }, (_, i) => ({ participant_id: 'p' + (i / 110 | 0), trial_number: i % 110 + 1 }));
 
 (async () => {
   const browser = await puppeteer.launch({
@@ -96,74 +110,105 @@ async function run(browser, answers) {
            '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows']
   });
 
-  console.log('\n[data that lives in ec_results is found]');
-  {
-    const r = await run(browser, {
-      experiment_results: { rows: [] },
-      ec_results: { rows: [{ participant_id: 'a', rating: 6 }, { participant_id: 'b', rating: 3 }] },
-      subliminal_results: { rows: [] }
-    });
-    ok('the trials are found', r.rows === 2, String(r.rows) + ' ' + r.message.slice(0, 90));
-    ok('the message no longer says zero', !/Found 0 trials/.test(r.message), r.message.slice(0, 110));
-    ok('each row is tagged with the table it came from',
-       r.sources.length === 1 && r.sources[0] === 'ec_results', JSON.stringify(r.sources));
-    ok('the results panel is opened', r.shown === 'block', String(r.shown));
-    console.log('     ' + r.message.slice(0, 130));
+  for (const closed of [false, true]) {
+    console.log('\n=== ' + (closed ? 'the tables are closed to strangers' : 'before the tables are closed') + ' ===');
+    {
+      const r = await run(browser, {
+        experiment_results: { rows: [] },
+        ec_results: { rows: [{ participant_id: 'a', rating: 6 }, { participant_id: 'b', rating: 3 }] },
+        subliminal_results: { rows: [] }
+      }, closed);
+      ok('data that lives in ec_results is found', r.rows === 2 && /Found 2 trials/.test(r.message), r.rows + ' ' + r.message.slice(0, 90));
+      ok('each row says which table it came from', r.sources.join() === 'ec_results', r.sources.join());
+      ok('the results panel is opened', r.shown === 'block', String(r.shown));
+      ok('nothing is said about tables that cannot be read', !/cannot read/i.test(r.message), r.message.slice(0, 160));
+    }
+    {
+      const r = await run(browser, {
+        experiment_results: { rows: many(2310) },
+        ec_results: { rows: [{ participant_id: 'z', trial_number: 1 }] },
+        subliminal_results: { rows: many(1000) }
+      }, closed);
+      ok('all the rows arrive, not the first thousand (' + r.rows + ' of 3311)', r.rows === 3311 && r.different === 3311, r.rows + ' ' + r.different);
+      ok('from all three tables', r.sources.length === 3, r.sources.join());
+      if (closed) ok('and no table is read directly', !r.asked.some(a => /^GET/.test(a)), r.asked.join(' | '));
+    }
+    {
+      const r = await run(browser, { experiment_results: { rows: many(5) } }, closed, 'Lab@example.org');
+      ok('with another address there is nothing, and the reason to check is given',
+         r.rows === 0 && /Found 0 trials/.test(r.message) && /exactly/.test(r.message), r.rows + ' ' + r.message.slice(0, 160));
+    }
+    {
+      const r = await run(browser, {
+        experiment_results: { rows: [{ participant_id: 'x' }, { participant_id: 'y' }] },
+        ec_results: { status: 403, message: 'permission denied for table ec_results' },
+        subliminal_results: { rows: [] }
+      }, closed);
+      ok('one table failing does not lose the others', r.rows === 2 && /could not read/i.test(r.message) && /permission denied/i.test(r.message), r.message.slice(0, 220));
+      ok('and it is not raised as a fatal alert', !r.alert, String(r.alert));
+    }
+    {
+      const bad = { status: 500, message: 'server exploded' };
+      const r = await run(browser, { experiment_results: bad, ec_results: bad, subliminal_results: bad }, closed);
+      ok('an alert is raised when nothing could be read', !!r.alert && r.shown !== 'block', String(r.alert));
+    }
+    {
+      const p = await open(browser, { experiment_results: { rows: [{ participant_id: 'x', external_id: 'P1' }] } }, closed);
+      const r = await p.evaluate(async () => {
+        const out = {};
+        out.again = await PTA.checkDuplicateParticipation('experiment_results', 'exp_1', 'P1');
+        out.fresh = await PTA.checkDuplicateParticipation('experiment_results', 'exp_1', 'P2');
+        out.answers = await PTA.testSupabase();
+        const a = document.createElement('div'), b = document.createElement('div');
+        await PTA.paintConnectionStatus(a, a);
+        PTK.testConnection(b);
+        for (let i = 0; i < 100 && /Testing/.test(b.textContent); i++) await new Promise(r => setTimeout(r, 20));
+        out.core = a.textContent; out.kit = b.textContent;
+        return out;
+      });
+      ok('a participant ID that took part is recognised', r.again.isDuplicate === true, JSON.stringify(r.again));
+      ok('a new one may start', r.fresh.isDuplicate === false, JSON.stringify(r.fresh));
+      ok('the connection test says connected when the database answers', r.answers === true && /^Connected/.test(r.core) && /^Connected/.test(r.kit), r.core + ' | ' + r.kit);
+      await p.close();
+    }
   }
 
-  console.log('\n[rows from several tables are combined]');
+  console.log('\n=== the connection test, when the database refuses ===');
   {
-    const r = await run(browser, {
-      experiment_results: { rows: [{ participant_id: 'x' }, { participant_id: 'y' }] },
-      ec_results: { rows: [{ participant_id: 'z' }] },
-      subliminal_results: { rows: [{ participant_id: 'w' }] }
+    const p = await open(browser, { experiment_results: { status: 503, message: 'paused' } }, false);
+    const r = await p.evaluate(async () => {
+      const b = document.createElement('div');
+      PTK.testConnection(b);
+      for (let i = 0; i < 100 && /Testing/.test(b.textContent); i++) await new Promise(r => setTimeout(r, 20));
+      return [await PTA.testSupabase(), b.textContent];
     });
-    ok('all four trials are returned', r.rows === 4, String(r.rows));
-    ok('all three tables are represented', r.sources.length === 3, JSON.stringify(r.sources));
-    ok('no policy caveat when every table answered with data',
-       !/cannot read/i.test(r.message), r.message.slice(0, 140));
+    ok('it still says so', r[0] === false && /failed|error/i.test(r[1]), r.join(' '));
+    await p.close();
   }
 
-  console.log('\n[a zero from a table this key cannot read says so]');
-  {
-    const r = await run(browser, {
-      experiment_results: { rows: [{ participant_id: 'x' }] },
-      ec_results: { rows: [] },
-      subliminal_results: { rows: [] }
+  console.log('\n=== save=off ===');
+  for (const [address, sends] of [['?save=off', false], ['', true]]) {
+    const p = await open(browser, {}, false, address);
+    p.asked.length = 0;
+    const r = await p.evaluate(async () => {
+      window.__PTBX_ALLOW_TELEMETRY = true;                      // as in a person's browser; every request is answered here
+      const E = EvaluativeConditioning;
+      E.state.learningResults = [{ trialNumber: 1, csId: 'a', csLabel: 'A', usId: 'u', usContent: 'x', usValence: 'positive' }];
+      E.state.testResults = [{ trialNumber: 1, csId: 'a', csLabel: 'A', usValence: 'positive', rating: 5, rt: 900 }];
+      const out = await PTA.saveAllResults('experiment_results', [{ participant_id: 'p', trial_number: 1 }]);
+      PTA.saveToSupabase({ participant_id: 'p', trial_number: 2 });
+      PTA.logEvent('session_start', { page: 'index' });
+      await E.saveResults();
+      await new Promise(r => setTimeout(r, 400));
+      return { off: PTA.savingIsOff(), blocked: !!out.blocked, rescue: !!document.querySelector('.ptbx-unsaved, #ptbx-unsaved') };
     });
-    ok('the readable table still reports its trial', r.rows === 1, String(r.rows));
-    ok('and the message explains what the other zeros might mean',
-       /cannot read/i.test(r.message) && /zero/i.test(r.message), r.message.slice(0, 220));
-    console.log('     ' + r.message.slice(0, 200));
-  }
-
-  console.log('\n[one table failing does not lose the others]');
-  {
-    const r = await run(browser, {
-      experiment_results: { rows: [{ participant_id: 'x' }, { participant_id: 'y' }] },
-      ec_results: { status: 403, message: 'permission denied for table ec_results' },
-      subliminal_results: { rows: [] }
-    });
-    ok('the rows that could be read are kept', r.rows === 2, String(r.rows));
-    ok('the failure is reported rather than swallowed',
-       /could not read/i.test(r.message) && /permission denied/i.test(r.message),
-       r.message.slice(0, 220));
-    ok('and it is not raised as a fatal alert', !r.alert, String(r.alert));
-    console.log('     ' + r.message.slice(0, 200));
-  }
-
-  console.log('\n[everything failing is still an error]');
-  {
-    const r = await run(browser, {
-      experiment_results: { status: 500, message: 'server exploded' },
-      ec_results: { status: 500, message: 'server exploded' },
-      subliminal_results: { status: 500, message: 'server exploded' }
-    });
-    ok('an alert is raised when nothing could be read', !!r.alert, String(r.alert));
-    ok('the panel is not opened on total failure', r.shown !== 'block', String(r.shown));
+    const posts = p.asked.filter(a => /^POST/.test(a));
+    if (sends) ok('an ordinary address saves the answers (' + posts.length + ' requests)', !r.off && posts.length >= 4, p.asked.join(' | '));
+    else ok('with save=off nothing at all is sent', r.off && r.blocked && posts.length === 0, p.asked.join(' | '));
+    await p.close();
   }
 
   await browser.close();
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
-})().catch(e => { console.error(e); process.exit(2); });
+})().catch(e => { console.error('HARNESS ERROR', e); process.exit(2); });

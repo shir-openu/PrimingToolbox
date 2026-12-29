@@ -1,0 +1,81 @@
+/* The pages for teachers (teach/) and what-is-saved.html. Load after main.css and background.css.
+   Printing: "Print the worksheet" puts only-sheet on the body; an ordinary print gives the whole page, dark on white. */
+
+.teach { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 0 24px 40px; }
+.teach-bar { display: flex; gap: 12px; flex-wrap: wrap; padding: 22px 0 8px; }
+.teach-bar a {
+  color: #9aa6b2; text-decoration: none; font-size: .92rem; border: 1px solid rgba(255,255,255,.14);
+  border-radius: 9px; padding: 8px 15px; background: rgba(17,24,39,.5);
+}
+.teach-bar a:hover { color: #fff; border-color: rgba(255,77,184,.5); }
+.teach h1 { font-size: 2.3rem; line-height: 1.2; color: #fff; margin-top: 26px; }
+.teach p.teach-sub { color: #ff4db8; font-size: 1.15rem; margin: 8px 0 18px; }
+.teach h2 { color: #fff; font-size: 1.35rem; margin: 38px 0 12px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,77,184,.25); }
+.teach p, .teach li { color: #c4ccd6; line-height: 1.75; font-size: 1.02rem; }
+.teach p { margin-bottom: 12px; }
+.teach b { color: #fff; }
+.teach a { color: #35d6d6; }
+.teach a.btn { color: #fff; text-decoration: none; display: inline-block; }
+.teach-facts { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; }
+.teach-facts li { border: 1px solid rgba(53,214,214,.4); border-radius: 20px; padding: 4px 14px; font-size: .92rem; color: #d5dbe3; }
+.teach-run { margin: 22px 0 8px; padding: 20px 22px; border: 1px solid rgba(255,77,184,.3); border-radius: 14px; background: rgba(17,24,39,.5); }
+.teach-run .btn { margin: 0 8px 12px 0; }
+.teach-link { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: #c4ccd6; }
+.teach-link input { flex: 1 1 280px; min-width: 0; margin: 0; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.35); color: #fff; font-size: .92rem; }
+.teach-link .btn { margin: 0; padding: 10px 18px; }
+.teach-off { display: block; margin-top: 12px; color: #9aa6b2; font-size: .93rem; }
+.teach-plan { list-style: none; }
+.teach-plan li { display: flex; gap: 16px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.teach-plan .min { flex: 0 0 58px; color: #35d6d6; font-weight: 600; }
+.teach-note { color: #9aa6b2 !important; font-size: .92rem !important; }
+.teach details { border: 1px solid rgba(255,255,255,.1); border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; background: rgba(17,24,39,.5); }
+.teach summary { color: #fff; cursor: pointer; line-height: 1.6; }
+.teach details p { margin: 10px 0 2px; }
+.teach-refs p { color: #9aa6b2; font-size: .9rem; line-height: 1.6; overflow-wrap: anywhere; }
+.teach-list { padding-left: 22px; }
+.teach-list li { margin-bottom: 8px; }
+.teach-short { border-left: 3px solid #35d6d6; padding: 12px 18px; background: rgba(17,24,39,.5); border-radius: 0 10px 10px 0; }
+.teach-table { width: 100%; border-collapse: collapse; }
+.teach-table th { text-align: left; color: #9aa6b2; font-size: .82rem; padding: 6px 10px; border-bottom: 1px solid rgba(255,255,255,.2); }
+.teach-table td { color: #c4ccd6; line-height: 1.6; padding: 10px; border-bottom: 1px solid rgba(255,255,255,.08); vertical-align: top; }
+.teach-cards, .teach-others { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 14px; margin: 18px 0; }
+.teach-others h2 { grid-column: 1 / -1; margin-bottom: 0; }
+.teach-card, .teach-others a { display: block; text-decoration: none; border: 1px solid rgba(255,77,184,.3); border-radius: 14px; padding: 18px 20px; background: rgba(17,24,39,.5); }
+.teach-card:hover, .teach-others a:hover { border-color: #ff4db8; }
+.teach-card h2 { border: 0; margin: 0 0 6px; padding: 0; font-size: 1.15rem; }
+.teach-card span { color: #35d6d6; font-size: .9rem; }
+.teach-others span { display: block; color: #9aa6b2; font-size: .92rem; margin-top: 4px; }
+
+/* the worksheet looks like paper, on the screen too */
+.sheet { background: #fff; border-radius: 6px; padding: 30px 34px; margin: 44px 0 10px; }
+.sheet h2 { color: #111; margin: 0 0 14px; border-bottom: 2px solid #111; }
+.sheet p, .sheet li { color: #111; }
+.sheet ol { padding-left: 22px; }
+.sheet > ol > li { margin-bottom: 14px; }
+.sheet .line { border-bottom: 1px solid #777; height: 30px; }
+.sheet .gap { display: inline-block; min-width: 70px; border-bottom: 1px solid #777; }
+.sheet .gap.wide { min-width: 240px; margin-right: 24px; }
+.sheet table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+.sheet th, .sheet td { border: 1px solid #777; padding: 9px 10px; color: #111; font-weight: 400; text-align: left; }
+.sheet td { width: 24%; text-align: right; }
+.sheet-from { font-size: .8rem !important; color: #666 !important; margin: 14px 0 0; }
+
+@media (max-width: 560px) {
+  .teach h1 { font-size: 1.8rem; }
+  .sheet { padding: 22px 16px; }
+}
+
+@media print {
+  body { background: #fff !important; }
+  .teach p.teach-sub { color: #111; }
+  .animated-background, .site-footer, .teach-bar, .no-print { display: none !important; }
+  .teach { max-width: none; padding: 0; }
+  .teach h1, .teach h2, .teach p, .teach li, .teach b, .teach summary, .teach a, .teach-plan .min { color: #111 !important; }
+  .teach details { border-color: #999; background: none; }
+  .teach-short, .teach-facts li { background: none; border-color: #999; color: #111; }
+  .teach-table th, .teach-table td { color: #111; border-color: #999; }
+  .sheet { padding: 0; margin: 0; break-before: page; }
+  body.only-sheet .teach > *:not(.sheet) { display: none !important; }
+  body.only-sheet .sheet { break-before: auto; }
+  .sheet li, .sheet table { break-inside: avoid; }
+}

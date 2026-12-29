@@ -112,7 +112,9 @@ async function assertStubHeld(page, label) {
         const box = document.getElementById('negative-display');
         const green = Array.from(box.querySelectorAll('div'))
           .find(d => d.style.color === 'rgb(74, 222, 128)');
-        return green ? green.textContent.trim() : null;
+        // one letter only: the feedback after a right answer is green too, and says "ok"
+        const text = green ? green.textContent.trim() : '';
+        return text.length === 1 ? text : null;
       });
       if (key) await page.keyboard.press(key);
     }

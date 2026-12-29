@@ -1,3 +1,11 @@
+/*
+ * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
+ * line here, so any earlier state can be recovered if something goes wrong.
+ *
+ *   before the questions were drawn for every run also when each participant gets one
+ *   condition only, 2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/moral_fab.js
+ */
 /**
  * =====================================================
  * PrimingToolbox - Moral Priming (V2 _fab)
@@ -269,16 +277,15 @@ window.MoralPriming = {
     this.state.results = [];
     this.state.recalls = [];
     this.state.blockIndex = 0;
-    var moral = { condition: 'moral', itemKey: 'itemsA' };
-    var neutral = { condition: 'neutral', itemKey: 'itemsB' };
+    // Which questions go with which condition is drawn for every run. With one condition for each
+    // participant it used to be fixed, so the two groups differed in the questions as well.
+    var sets = PTA.shuffleArray(['itemsA', 'itemsB']);
+    var moral = { condition: 'moral', itemKey: sets[0] };
+    var neutral = { condition: 'neutral', itemKey: sets[1] };
     if (this.betweenSubjects) {
       this.state.blocks = [PTA.shuffleArray([moral, neutral])[0]];
     } else {
       this.state.blocks = PTA.shuffleArray([moral, neutral]);
-      if (Math.random() < 0.5) {
-        this.state.blocks[0].itemKey = 'itemsB';
-        this.state.blocks[1].itemKey = 'itemsA';
-      }
     }
     this.runBlock();
   },

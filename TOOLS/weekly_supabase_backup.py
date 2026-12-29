@@ -35,9 +35,10 @@ and it flattens booleans and numbers to text.
 
 CREDENTIALS
 -----------
-Uses the anon key already published in js/core_fab.js. That key is public by
-design and read-only under the row-level-security policies, which is all a
-backup needs. Nothing secret is stored in this file, so it is safe to commit.
+On Shir's computer the owner's key is read from the local, gitignored file that
+TOOLS/_creds.py knows. Anywhere else the public key of js/core_fab.js is used,
+and that one reads nothing once sql/close_results_to_strangers.sql has been run.
+Nothing secret is stored in this file, so it is safe to commit.
 
 RUN IT
 ------
@@ -76,6 +77,13 @@ ANON_KEY = (
     'cCI6MjA4MDEwMTQwM30.kxiMmJE4N5U5pM-3d81URKCwZ5PSsE-19AIr5KWOMlQ'
 )
 
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import _creds
+    KEY = _creds.keys()[1] or ANON_KEY
+except (ImportError, SystemExit):                # not on Shir's computer
+    KEY = ANON_KEY
+
 # Every table the platform writes to. affective/social/goal/moral/money/
 # advertising and the rest of the kit paradigms all write into
 # experiment_results; only these three exist as separate tables.
@@ -106,11 +114,15 @@ def fetch_all(table):
     rows = []
     offset = 0
     while True:
-        order = '' if table == 'experimenter_metrics' else '&order=created_at.asc'
+        # created_at alone is not a stable order: all trials of one participant are inserted together and share
+        # one timestamp, so a page that ends inside such a group gave some rows twice and skipped others.
+        # A unique column after created_at breaks the tie.
+        order = ('' if table == 'experimenter_metrics' else '&order=created_at.asc,'
+                 + ('participant_id.asc,trial_number.asc' if table == 'experiment_results' else 'id.asc'))
         url = '%s/rest/v1/%s?select=*%s' % (PROJECT_URL, table, order)
         req = urllib.request.Request(url, headers={
-            'apikey': ANON_KEY,
-            'Authorization': 'Bearer ' + ANON_KEY,
+            'apikey': KEY,
+            'Authorization': 'Bearer ' + KEY,
             'Range-Unit': 'items',
             'Range': '%d-%d' % (offset, offset + PAGE - 1),
         })
@@ -137,7 +149,7 @@ def fetch_all_unordered(table):
     while True:
         url = '%s/rest/v1/%s?select=*' % (PROJECT_URL, table)
         req = urllib.request.Request(url, headers={
-            'apikey': ANON_KEY, 'Authorization': 'Bearer ' + ANON_KEY,
+            'apikey': KEY, 'Authorization': 'Bearer ' + KEY,
             'Range-Unit': 'items', 'Range': '%d-%d' % (offset, offset + PAGE - 1)})
         try:
             with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:

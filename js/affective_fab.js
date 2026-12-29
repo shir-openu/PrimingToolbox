@@ -1,3 +1,11 @@
+/*
+ * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
+ * line here, so any earlier state can be recovered if something goes wrong.
+ *
+ *   before both conditions used the same targets, dealt evenly, and the prime was shown for
+ *   whole screen frames, measured and saved, 2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/affective_fab.js
+ */
 /**
  * =====================================================
  * PrimingToolbox - Affective Priming (V2 _fab)
@@ -100,7 +108,7 @@ window.Affective = {
       timingFields: [
         { key: 'fixation', label: 'Fixation', min: 0, max: 3000, step: 50 },
         { key: 'primeDuration', label: 'Prime', min: 10, max: 2000, step: 10,
-          help: 'Fazio et al. used a short SOA; fixation + prime + ISI is the SOA.' },
+          help: 'The SOA is this plus the blank after it (the fixation is not part of it). Fazio et al. used a short one.' },
         { key: 'isi', label: 'Blank after the prime', min: 0, max: 2000, step: 10 },
         { key: 'responseTimeout', label: 'Response window', min: 500, max: 10000, step: 100 },
         { key: 'iti', label: 'Gap between trials', min: 0, max: 5000, step: 50 }
@@ -150,6 +158,7 @@ window.Affective = {
     if (this._initDone) return;
     document.addEventListener('keydown', this.handleKeydown.bind(this));
     PTK.timers(this);
+    PTK.brief(this, 'affective-overlay');
     this._initDone = true;
     console.log('Affective Priming module initialized');
   },
@@ -222,31 +231,41 @@ window.Affective = {
 
   /* ---------- trial construction ---------- */
 
+  /**
+   * The same primes and the same targets in the congruent and in the incongruent trials.
+   * They used to be drawn at random for every trial, so one condition could get the adjectives
+   * that are quick to judge and the other the slow ones, and the difference between the
+   * conditions could come from the words. Now each list is dealt from a new shuffle - none
+   * twice before all of them once - and serves in both conditions.
+   */
   buildTrials: function () {
     const D = this.data;
-    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
-    const conditions = [
-      { primes: D.positivePrimes, targets: D.positiveTargets, primeVal: 'positive', targetVal: 'positive' },
-      { primes: D.positivePrimes, targets: D.negativeTargets, primeVal: 'positive', targetVal: 'negative' },
-      { primes: D.negativePrimes, targets: D.positiveTargets, primeVal: 'negative', targetVal: 'positive' },
-      { primes: D.negativePrimes, targets: D.negativeTargets, primeVal: 'negative', targetVal: 'negative' }
-    ];
+    const n = this.trialsPerCondition;
+    const deal = (list) => {
+      const shuffled = PTA.shuffleArray(list.slice());
+      return Array.from({ length: n }, (_, i) => shuffled[i % shuffled.length]);
+    };
+    const primes = { positive: deal(D.positivePrimes), negative: deal(D.negativePrimes) };
+    const targets = { positive: deal(D.positiveTargets), negative: deal(D.negativeTargets) };
     const trials = [];
-    conditions.forEach(c => {
-      for (let i = 0; i < this.trialsPerCondition; i++) {
-        trials.push({
-          prime: pick(c.primes),
-          target: pick(c.targets),
-          primeVal: c.primeVal,
-          targetVal: c.targetVal,
-          congruent: c.primeVal === c.targetVal
-        });
-      }
+    ['positive', 'negative'].forEach(primeVal => {
+      ['positive', 'negative'].forEach(targetVal => {
+        for (let i = 0; i < n; i++) {
+          trials.push({
+            prime: primes[primeVal][i],
+            target: targets[targetVal][i],
+            primeVal: primeVal,
+            targetVal: targetVal,
+            congruent: primeVal === targetVal
+          });
+        }
+      });
     });
     return PTA.shuffleArray(trials);
   },
 
   start: function () {
+    this._brief.watch();
     this.state.currentTrial = 0;
     this.state.results = [];
     document.getElementById('affective-setup').style.display = 'none';
@@ -322,25 +341,28 @@ window.Affective = {
     const myTrial = this.state.currentTrial;
     this._after(() => {
       this.state.phase = 'prime';
-      stim.textContent = t.prime;
-      stim.style.color = '#a78bfa';
-      this._after(() => {
-        this.state.phase = 'isi';
-        stim.textContent = '';
-        this._after(() => {
-          this.state.phase = 'target';
-          stim.textContent = t.target;
-          stim.style.color = '#ffffff';
-          this.state.stimulusOnset = performance.now();
-          this.state.awaitingResponse = true;
+      this._primeRecord = this._brief.show({             // for whole screen frames, and measured
+        ms: this.timing.primeDuration,
+        draw: () => PTK.showText(stim, t.prime, null, { display: 'inline-block', color: '#a78bfa' }),
+        next: () => {
+          this.state.phase = 'isi';
+          stim.textContent = '';
           this._after(() => {
-            // scoped to THIS trial, so it can never fire into a later one
-            if (this.state.awaitingResponse && this.state.currentTrial === myTrial) {
-              this.record(null);
-            }
-          }, this.timing.responseTimeout);
-        }, this.timing.isi);
-      }, this.timing.primeDuration);
+            this.state.phase = 'target';
+            this._brief.later(this._primeRecord,
+              PTK.showText(stim, t.target, null, { display: 'inline-block', color: '#ffffff' }));
+            this.state.stimulusOnset = performance.now();
+            this.state.awaitingResponse = true;
+            this._after(() => {
+              // scoped to THIS trial, so it can never fire into a later one
+              if (this.state.awaitingResponse && this.state.currentTrial === myTrial) {
+                this.record(null);
+              }
+            }, this.timing.responseTimeout);
+          }, this.timing.isi);
+          return null;
+        }
+      });
     }, this.timing.fixation);
   },
 
@@ -364,8 +386,9 @@ window.Affective = {
     // Practice trials are shown, then discarded - they must not reach results
     // or Supabase, or they inflate the baseline and shrink the effect.
     if (!this.state.isPractice) {
-      this.state.results.push({ ...t, response, correct, rt });
-      this.saveTrial(t, response, correct, rt);
+      const primeShown = this._brief.onScreen(this._primeRecord);
+      this.state.results.push({ ...t, response, correct, rt, primeShown });
+      this.saveTrial(t, response, correct, rt, primeShown);
     }
 
     if (this.showFeedback) {
@@ -379,7 +402,7 @@ window.Affective = {
 
   /* ---------- persistence (existing columns only) ---------- */
 
-  saveTrial: function (t, response, correct, rt) {
+  saveTrial: function (t, response, correct, rt, primeShown) {
     const experimentId = 'affective_priming';
     if (!this._participantId) {
       this._participantId = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 9);
@@ -395,6 +418,9 @@ window.Affective = {
       response: response,
       correct: correct,
       rt: rt === null ? null : Math.round(rt * 100) / 100,
+      prime_duration: Math.round(this.timing.primeDuration),
+      soa: Math.round(this.timing.primeDuration + this.timing.isi),
+      prime_actual_ms: PTK.shownMs(primeShown),
       experimenter_email: this.experimenterEmail || null,
       user_experiment_id: this.userExperimentId || null
     };
@@ -422,15 +448,21 @@ window.Affective = {
       '<p>Mean RT incongruent: ' + (mInc !== null ? mInc + ' ms' : '—') + '</p>' +
       '<p style="color:#4ade80;font-weight:700;">Affective priming effect (D): ' +
         (effect !== null ? effect + ' ms' + (effect > 0 ? ' (faster when congruent)' : '') : '—') + '</p>';
+
+    // Was the prime on the screen at all? Said above the numbers in every run.
+    const check = PTK.primeCheck('affective-results', this.state.results.map(r => r.primeShown), this.timing.primeDuration);
+    if (check.reading) {
+      document.getElementById('affective-results-body').insertAdjacentHTML('beforeend', PTK.interpretNot(check.reading));
+    }
   },
 
   restart: function () { this.open(); this.start(); },
 
   exportCSV: function () {
     if (!this.state.results.length) { alert('No results to export'); return; }
-    const headers = ['trial', 'prime', 'prime_valence', 'target', 'target_valence', 'congruent', 'response', 'correct', 'rt_ms'];
+    const headers = ['trial', 'prime', 'prime_valence', 'target', 'target_valence', 'congruent', 'response', 'correct', 'rt_ms', 'prime_on_screen_ms'];
     const rows = this.state.results.map((r, i) =>
-      [i + 1, r.prime, r.primeVal, r.target, r.targetVal, r.congruent, r.response || 'none', r.correct, r.rt === null ? '' : Math.round(r.rt)]);
+      [i + 1, r.prime, r.primeVal, r.target, r.targetVal, r.congruent, r.response || 'none', r.correct, r.rt === null ? '' : Math.round(r.rt), PTK.shownMs(r.primeShown)]);
     const csv = [headers, ...rows].map(row => row.map(PTA.csvCell).join(',')).join('\n');
     const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
     const l = document.createElement('a');
@@ -455,10 +487,10 @@ window.Affective = {
   exportXLSX: function () {
     if (!this.state.results.length) { alert('No results to export.'); return; }
     const headers = ['trial', 'prime', 'prime_valence', 'target', 'target_valence',
-                     'congruent', 'response', 'correct', 'rt_ms'];
+                     'congruent', 'response', 'correct', 'rt_ms', 'prime_on_screen_ms'];
     const rows = this.state.results.map((r, i) =>
       [i + 1, r.prime, r.primeVal, r.target, r.targetVal, r.congruent,
-       r.response || 'none', r.correct, r.rt === null ? '' : Math.round(r.rt)]);
+       r.response || 'none', r.correct, r.rt === null ? '' : Math.round(r.rt), PTK.shownMs(r.primeShown)]);
     PTK.exportXLSX(headers, rows, 'affective_priming');
   },
 

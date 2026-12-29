@@ -2,6 +2,10 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before the prime was shown for whole screen frames, measured and saved, and every
+ *   colour word came equally often in the incongruent Stroop trials, 2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/engine_fab.js
+ *
  *   before the trial chain could be stopped by closing the experiment, 2026-08-12
  *   https://github.com/shir-openu/PrimingToolbox/blob/1d875d9/js/engine_fab.js
  *
@@ -304,10 +308,12 @@ PTA.Engine = {
         });
       }
 
-      // Incongruent trials: word differs from ink color
-      const otherColors = colors.filter(c => c !== inkColor);
+      // Incongruent trials: the next colours round the circle, so every word comes equally often.
+      // (Taken from the head of the list, as it was: with two trials for each of four inks RED
+      // and GREEN came three times each and YELLOW never.)
+      const place = colors.indexOf(inkColor);
       for (let i = 0; i < incongruentReps; i++) {
-        const wordMeaning = otherColors[i % otherColors.length];
+        const wordMeaning = colors[(place + 1 + i % (colors.length - 1)) % colors.length];
         trials.push({
           inkColor: inkColor,
           inkHex: config.colors[inkColor].hex,
@@ -347,6 +353,21 @@ PTA.Engine = {
     this.state.results = [];
 
     console.log('PTA Engine: Starting experiment');
+
+    // Brief primes are shown for whole screen frames, and measured (PTK.brief). Bound here and
+    // not in init: this file loads before paradigm_kit_fab.js.
+    const screen = this.elements.trialScreen;
+    this._brief = PTK.brief(this, () => !!(screen && screen.getClientRects().length));
+    this._brief.watch();
+
+    // Picture primes are fetched now: one that is still loading when its turn comes is not on the screen
+    if (this.config.primes && this.config.primes.type === 'image') {
+      this._pictures = (this.config.primes.items || []).map(src => {
+        const img = new Image();
+        img.src = src;
+        return img;
+      });
+    }
 
     // Hide setup, show trial screen
     if (this.elements.setupScreen) {
@@ -443,19 +464,36 @@ PTA.Engine = {
    */
   showPrime: function(trial) {
     const presentation = this.config.presentation;
+    const afterPrime = () => {
+      if (!(presentation.ISI_ms > 0)) return this.showTarget(trial);
+      this.showISI(trial);
+      return null;
+    };
 
-    if (this.elements.stimulusDisplay) {
-      this.elements.stimulusDisplay.innerHTML = this.renderStimulus(trial.prime, this.config.primes.type);
+    // 0 ms is a design without a prime, not a prime that flashes
+    if (!(presentation.prime_duration_ms > 0)) {
+      afterPrime();
+      return;
     }
 
-    // After prime duration, show ISI or target
-    this._after(() => {
-      if (presentation.ISI_ms > 0) {
-        this.showISI(trial);
-      } else {
-        this.showTarget(trial);
-      }
-    }, presentation.prime_duration_ms);
+    // For whole screen frames, and measured; after the prime duration, the ISI or the target
+    trial.primeRecord = PTK.brief(this).show({
+      ms: presentation.prime_duration_ms,
+      draw: () => {
+        if (this.elements.stimulusDisplay) {
+          this.elements.stimulusDisplay.innerHTML = this.renderStimulus(trial.prime, this.config.primes.type);
+        }
+        return this._onScreenNow();
+      },
+      next: afterPrime
+    });
+  },
+
+  /** The element just put on the page. A span is made an inline-block: only then is its paint reported. */
+  _onScreenNow: function() {
+    const el = this.elements.stimulusDisplay && this.elements.stimulusDisplay.firstElementChild;
+    if (el && el.tagName === 'SPAN') el.style.display = 'inline-block';
+    return el || null;
   },
 
   /**
@@ -471,7 +509,8 @@ PTA.Engine = {
     }
 
     this._after(() => {
-      this.showTarget(trial);
+      const target = this.showTarget(trial);
+      if (trial.primeRecord) this._brief.later(trial.primeRecord, target);
     }, presentation.ISI_ms);
   },
 
@@ -479,16 +518,19 @@ PTA.Engine = {
    * Display target stimulus (B in ABCD framework).
    * Records target onset time and begins response collection.
    * @param {Object} trial - Current trial with target data
+   * @returns {?HTMLElement} the target's element
    */
   showTarget: function(trial) {
     if (this.elements.stimulusDisplay) {
       this.elements.stimulusDisplay.innerHTML = this.renderStimulus(trial.target, this.config.targets.type);
     }
+    const target = this._onScreenNow();
 
     // Start listening for response. PTA.now, not Date.now - see PTA.now: the
     // wall clock can step mid-trial and this is one half of a subtraction.
     trial.targetOnset = PTA.now();
     this.listenForResponse(trial);
+    return target;
   },
 
   /**
@@ -709,6 +751,14 @@ PTA.Engine = {
         // would need quoting everywhere it is touched.
         trial_timestamp: new Date().toISOString()
       };
+      if (trial.primeRecord) {
+        // what was asked of the prime, and what the screen did
+        const p = this.config.presentation;
+        trial.primeShown = this._brief.onScreen(trial.primeRecord);
+        result.prime_duration = Math.round(p.prime_duration_ms);
+        result.soa = Math.round(p.prime_duration_ms + (p.ISI_ms > 0 ? p.ISI_ms : 0));
+        result.prime_actual_ms = PTK.shownMs(trial.primeShown);
+      }
     }
 
     this.state.results.push(result);
@@ -921,6 +971,16 @@ PTA.Engine = {
         totalTrials: totalTrials,
         conditions: conditions
       };
+    }
+
+    // Was the prime on the screen at all? Said above the numbers in every run that has primes.
+    const primed = this.state.trials.filter(t => t.primeShown);
+    const panel = this.elements.resultsScreen;
+    if (primed.length) {
+      stats.primeCheck = PTK.primeCheck(panel ? panel.id : '', primed.map(t => t.primeShown),
+        this.config.presentation.prime_duration_ms);
+    } else if (panel && panel.querySelector('.ptk-prime-check')) {
+      panel.querySelector('.ptk-prime-check').remove();        // left by an earlier run that had primes
     }
 
     // Emit results event for custom handling

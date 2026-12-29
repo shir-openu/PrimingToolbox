@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="Dr. Shir Sivroni">
+  <title>Semantic priming experiment online: a lexical decision task for your class | PrimingToolbox</title>
+  <meta name="description" content="Does DOCTOR make NURSE easier to read? A lexical decision task your class can run online in about three minutes, with a lesson plan, questions to discuss and a worksheet to print.">
+  <link rel="canonical" href="https://shir-openu.github.io/PrimingToolbox/teach/semantic-priming.html">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/background.css?v=1.0">
+  <link rel="stylesheet" href="../css/teach.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "LearningResource", "name": "Semantic priming experiment online: a lexical decision task for your class", "description": "Does DOCTOR make NURSE easier to read? A lexical decision task your class can run online in about three minutes, with a lesson plan, questions to discuss and a worksheet to print.", "url": "https://shir-openu.github.io/PrimingToolbox/teach/semantic-priming.html", "inLanguage": "en", "isAccessibleForFree": true, "author": {"@type": "Person", "name": "Shir Sivroni"}, "learningResourceType": ["Lesson plan", "Worksheet", "Interactive experiment"], "educationalLevel": ["High school", "Undergraduate"], "timeRequired": "PT15M"}</script>
+</head>
+<body>
+
+  <!-- Animated Background -->
+  <div class="animated-background">
+    <div class="wave-container">
+      <svg class="wave wave-teal" viewBox="0 0 1440 320" preserveAspectRatio="none">
+        <path d="M0,160 C320,220 420,100 720,160 C1020,220 1120,100 1440,160 L1440,320 L0,320 Z"></path>
+      </svg>
+      <svg class="wave wave-pink" viewBox="0 0 1440 320" preserveAspectRatio="none">
+        <path d="M0,200 C280,260 380,140 680,200 C980,260 1080,140 1440,200 L1440,320 L0,320 Z"></path>
+      </svg>
+      <svg class="wave wave-wine" viewBox="0 0 1440 320" preserveAspectRatio="none">
+        <path d="M0,240 C240,300 340,180 640,240 C940,300 1040,180 1440,240 L1440,320 L0,320 Z"></path>
+      </svg>
+    </div>
+    <div class="particles">
+      <div class="particle particle-teal" style="left: 10%; top: 20%;"></div>
+      <div class="particle particle-pink" style="left: 30%; top: 60%;"></div>
+      <div class="particle particle-wine" style="left: 50%; top: 30%;"></div>
+      <div class="particle particle-teal" style="left: 70%; top: 70%;"></div>
+      <div class="particle particle-pink" style="left: 90%; top: 40%;"></div>
+      <div class="particle particle-wine" style="left: 20%; top: 80%;"></div>
+    </div>
+  </div>
+
+  <main class="teach">
+    <nav class="teach-bar"><a href="../index.html">&larr; PrimingToolbox</a><a href="index.html">All lessons</a></nav>
+    <h1>Semantic priming</h1>
+    <p class="teach-sub">Does DOCTOR make NURSE easier to recognize?</p>
+    <ul class="teach-facts"><li>About 3 minutes, 60 trials</li><li>Computer with a keyboard</li><li>English words</li></ul>
+    <div class="teach-run no-print">
+      <a class="btn" href="../index.html?open=semantic" target="_blank" rel="noopener">Run the experiment</a>
+      <button class="btn btn-secondary" type="button" id="print-sheet">Print the worksheet</button>
+      <div class="teach-link"><label for="class-link">Link for your class</label>
+        <input id="class-link" type="text" readonly value="https://shir-openu.github.io/PrimingToolbox/?open=semantic">
+        <button class="btn btn-secondary" type="button" id="copy-link">Copy</button></div>
+      <label class="teach-off"><input type="checkbox" id="save-off"> Save no answers (<a href="../what-is-saved.html">what is saved</a>)</label>
+    </div>
+    <h2>What students do</h2>
+    <p>A word flashes for a fifth of a second. Then letters appear, and the student decides whether they are a real word: right arrow for a word, left arrow for a nonword. Sometimes the first word is related to the second (DOCTOR, NURSE), and sometimes it is not (LOCK, NURSE).</p>
+    <h2>A lesson of 15 minutes</h2>
+    <ol class="teach-plan">
+      <li><span class="min">2 min</span><span>Explain only the task. Do not mention that some of the words are related.</span></li>
+      <li><span class="min">4 min</span><span>Everybody opens the link and does the task, each at a computer.</span></li>
+      <li><span class="min">4 min</span><span>Each student writes down two averages from the results screen: "Related Pairs" and "Unrelated Pairs". Collect them on the board.</span></li>
+      <li><span class="min">5 min</span><span>Compare the two class averages, count the students who were faster after a related word, and discuss.</span></li>
+    </ol>
+    <h2>What usually happens</h2>
+    <p>On average people recognize a word faster after a related word (Meyer and Schvaneveldt, 1971). The difference is small, and the average of one student moves by chance about as much. Use the class average, and do not worry if some students show the opposite.</p>
+    <h2>Questions to discuss</h2>
+    <p class="teach-note no-print">Press a question to see an answer.</p>
+    <details><summary>Every word that is an answer appears after a related word and also after an unrelated one. Why does that matter?</summary><p>Then the words themselves are the same in both averages. Only the word before them is different.</p></details>
+    <details><summary>Why are some of the letter strings not words?</summary><p>Otherwise one could press "word" every time without reading.</p></details>
+    <details><summary>Two answers out of three are "word". What could that do?</summary><p>People may lean towards pressing "word". That is the same after related and unrelated words, so it does not create the difference between them.</p></details>
+    <details><summary>What else could make two averages of 20 answers differ?</summary><p>Chance. Run it twice and see how much your own numbers move.</p></details>
+    <h2>Go further</h2>
+    <p><b>Your own pairs.</b> In <a href="../index.html?edit=semantic" target="_blank" rel="noopener">the builder</a> each group writes ten related pairs, uses the same words again as unrelated pairs, and tries them on another group.</p>
+    <p><b>A large data set.</b> The Semantic Priming Project (Hutchison and colleagues, 2013) did this with a very large number of pairs, and its data are open.</p>
+    <h2>Good to know</h2>
+    <p>On a busy computer a word may be skipped by the screen. The line "Prime check" on the results screen says whether the first word really appeared, and for how long.</p>
+    <p>Here everybody can read the first word. For a word that people hardly notice, see <a href="masked-priming.html">masked priming</a>.</p>
+    <h2>Sources</h2>
+    <div class="teach-refs">
+      <p>Meyer, D. E., and Schvaneveldt, R. W. (1971). Facilitation in recognizing pairs of words: Evidence of a dependence between retrieval operations. <i>Journal of Experimental Psychology, 90</i>(2), 227-234. <a href="https://doi.org/10.1037/h0031564" target="_blank" rel="noopener">doi.org/10.1037/h0031564</a></p>
+      <p>Neely, J. H. (1977). Semantic priming and retrieval from lexical memory: Roles of inhibitionless spreading activation and limited-capacity attention. <i>Journal of Experimental Psychology: General, 106</i>(3), 226-254. <a href="https://doi.org/10.1037/0096-3445.106.3.226" target="_blank" rel="noopener">doi.org/10.1037/0096-3445.106.3.226</a></p>
+      <p>Hutchison, K. A., Balota, D. A., Neely, J. H., et al. (2013). The semantic priming project. <i>Behavior Research Methods, 45</i>(4), 1099-1114. <a href="https://doi.org/10.3758/s13428-012-0304-z" target="_blank" rel="noopener">doi.org/10.3758/s13428-012-0304-z</a></p>
+    </div>
+    <section class="sheet" id="worksheet">
+      <h2>Worksheet: Semantic priming</h2>
+      <p class="sheet-name">Name <span class="gap wide"></span> Date <span class="gap"></span></p>
+      <ol>
+        <li>Before you start: what do you expect to happen?<div class="line"></div></li>
+        <li>The averages<table><tr><th></th><th>My result</th><th>The class</th></tr><tr><th>After a related word</th><td>ms</td><td>ms</td></tr><tr><th>After an unrelated word</th><td>ms</td><td>ms</td></tr><tr><th>Difference (the second minus the first)</th><td>ms</td><td>ms</td></tr></table></li>
+        <li>How many students were faster after a related word?<div class="line"></div></li>
+        <li>What did the experiment change (the independent variable), and what did it measure (the dependent variable)?<div class="line"></div><div class="line"></div></li>
+        <li>What was kept the same for everybody?<div class="line"></div></li>
+        <li>Your conclusion, in one sentence:<div class="line"></div><div class="line"></div></li>
+        <li>One thing that could have changed your own result:<div class="line"></div></li>
+      </ol>
+      <p class="sheet-from">shir-openu.github.io/PrimingToolbox/teach</p>
+    </section>
+    <nav class="teach-others no-print"><h2>Other lessons</h2><a href="stroop.html"><b>The Stroop effect</b><span>Why is it hard to say BLUE when the word is RED?</span></a><a href="masked-priming.html"><b>Masked priming</b><span>Can a word you hardly noticed speed you up?</span></a><a href="word-fragments.html"><b>Word fragments and implicit memory</b><span>Does a word you met a minute ago help you now?</span></a></nav>
+  </main>
+
+  <script>
+    (function () {
+      var box = document.getElementById('class-link'), off = document.getElementById('save-off');
+      var plain = box.value, run = document.querySelector('.teach-run a.btn'), href = run.getAttribute('href');
+      function set() {
+        box.value = plain + (off.checked ? '&save=off' : '');
+        run.setAttribute('href', href + (off.checked ? '&save=off' : ''));
+      }
+      off.addEventListener('change', set);
+      set();                                     // a browser may bring back a ticked box
+      document.getElementById('copy-link').addEventListener('click', function () {
+        var button = this;
+        box.select();
+        function done() { button.textContent = 'Copied'; setTimeout(function () { button.textContent = 'Copy'; }, 1500); }
+        if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(done, function () { document.execCommand('copy'); done(); });
+        else { document.execCommand('copy'); done(); }
+      });
+      document.getElementById('print-sheet').addEventListener('click', function () {
+        document.body.classList.add('only-sheet');
+        window.print();
+      });
+      window.addEventListener('afterprint', function () { document.body.classList.remove('only-sheet'); });
+    })();
+  </script>
+
+  <footer class="site-footer">
+    &copy; Shir Sivroni<span class="sep">|</span><a href="../teach/index.html">For teachers</a><span class="sep">|</span><a href="../what-is-saved.html">What is saved</a>
+  </footer>
+
+<!-- page-load counter; GitHub publishes no analytics for Pages. Source: PRIMING_TOOLBOX/TOOLS/build_beacon.py -->
+<script src="https://shir-openu.github.io/beacon.js" defer></script>
+</body>
+</html>

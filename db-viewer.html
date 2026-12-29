@@ -179,6 +179,11 @@
 
       if (error) {
         console.error(error);
+        document.getElementById('status').className = 'status error';
+        document.getElementById('status').innerHTML = error.code === '42501'
+          ? '<strong>The results are closed.</strong> For the results of your own experiment use Get My Data on ' +
+            '<a href="index.html">the front page</a>, with the e-mail address and the experiment ID you typed in the builder.'
+          : '<strong>The results could not be read.</strong>';
         return;
       }
 

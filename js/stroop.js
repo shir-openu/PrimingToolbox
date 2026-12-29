@@ -2,6 +2,10 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before it could run in one language, and before every colour word came equally often in the
+ *   incongruent trials with any number of colours, 2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/stroop.js
+ *
  *   before the builder examples were escaped like the rest of the file, 2026-08-12
  *   https://github.com/shir-openu/PrimingToolbox/blob/9ae50da/js/stroop.js
  *
@@ -166,6 +170,7 @@ window.Stroop = {
     // the overlay already shut - writing rows for a run the participant had
     // abandoned.
     PTK.timers(this);
+    this._builtInWords = JSON.parse(JSON.stringify(this.data.words));      // a link or a preview replaces data.words
     console.log('Stroop module initialized');
   },
 
@@ -180,6 +185,7 @@ window.Stroop = {
     document.getElementById('stroop-results').classList.remove('active');
     this.renderResponseKeys();
     if (window.PTK) PTK.injectAbcd('stroop-setup', this.abcdSpec);
+    this.describeSetup();
   },
 
   /**
@@ -270,6 +276,51 @@ window.Stroop = {
     });
   },
 
+  /** The languages of this run: one when the second is "none". */
+  languages: function() {
+    return this.state.lang2 === 'none' ? [this.state.lang1] : [this.state.lang1, this.state.lang2];
+  },
+
+  /**
+   * Choose the languages, as ?open=stroop&languages=en or languages=en,es does.
+   * @param {string} first
+   * @param {string} [second='none']
+   */
+  setLanguages: function(first, second) {
+    [['language1', first], ['language2', second || 'none']].forEach(([id, code]) => {
+      const menu = document.getElementById(id);
+      if (Array.from(menu.options).some(o => o.value === code)) menu.value = code;
+    });
+    this.describeSetup();
+  },
+
+  /** The first screen speaks of dominance only when there are two languages to compare. */
+  describeSetup: function() {
+    const one = document.getElementById('language2').value === 'none';
+    const setup = document.getElementById('stroop-setup');
+    setup.querySelector('h2').textContent = one ? 'Stroop Test' : 'Stroop Language Dominance Test';
+    setup.querySelector('.subtitle').textContent = one
+      ? 'Name the color of the ink. The word itself gets in the way.'
+      : 'Experience being a participant - discover which language you process faster';
+  },
+
+  /**
+   * In the builder: a word that is still the built-in one follows its language. Choosing Spanish used to
+   * leave the Hebrew words in the table, and in the experiment. Words somebody typed are left alone.
+   */
+  builderLanguagesChanged: function() {
+    const builtIn = this._builtInWords;
+    const chosen = [document.getElementById('builder-lang1').value, document.getElementById('builder-lang2').value];
+    this.builderStimuli.forEach(stim => {
+      ['wordLang1', 'wordLang2'].forEach((field, i) => {
+        const mine = Object.keys(builtIn).map(l => builtIn[l][stim.id]).filter(Boolean);
+        if (chosen[i] === 'none' || !mine.length) return;
+        if (!stim[field] || mine.indexOf(stim[field]) !== -1) stim[field] = builtIn[chosen[i]][stim.id];
+      });
+    });
+    this.renderStimulusTable();
+  },
+
   /**
    * Generate randomized trial list.
    * Creates 48 trials: 2 languages x 4 colors x 2 congruency x 3 reps.
@@ -278,13 +329,14 @@ window.Stroop = {
   generateTrials: function() {
     const trials = [];
     const colors = Object.keys(this.data.colors);
-    const languages = [this.state.lang1, this.state.lang2];
+    const languages = this.languages();
+    const reps = languages.length === 1 ? 6 : 3;
 
-    // Generate trials: 2 languages x 4 colors x 2 congruency x 3 repetitions = 48 trials
+    // 2 languages x 4 colors x 2 congruency x 3 repetitions = 48 trials; in one language 6 repetitions, also 48
     languages.forEach(lang => {
       colors.forEach(inkColor => {
         // Congruent: word matches ink
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < reps; i++) {
           trials.push({
             language: lang,
             inkColor: inkColor,
@@ -293,9 +345,9 @@ window.Stroop = {
           });
         }
         // Incongruent: word differs from ink
-        const otherColors = colors.filter(c => c !== inkColor);
-        for (let i = 0; i < 3; i++) {
-          const wordMeaning = otherColors[i % otherColors.length];
+        const place = colors.indexOf(inkColor);
+        for (let i = 0; i < reps; i++) {
+          const wordMeaning = colors[(place + 1 + i % (colors.length - 1)) % colors.length];
           trials.push({
             language: lang,
             inkColor: inkColor,
@@ -497,6 +549,24 @@ window.Stroop = {
     document.getElementById('stroop-effect1').textContent = PTA.showMean(stroop1);
     document.getElementById('stroop-effect2').textContent = PTA.showMean(stroop2);
 
+    // One language: there is nothing to compare it with, so the two averages and their difference are the result
+    const one = this.languages().length === 1;
+    ['stroop-effect1', 'stroop-effect2'].forEach(id => {
+      document.getElementById(id).closest('.result-card').style.display = one ? 'none' : '';
+    });
+    const headline = document.getElementById('dominant-language');
+    headline.previousElementSibling.textContent = one ? 'Stroop Effect' : 'Language Dominance';
+    if (one) {
+      headline.textContent = stroop1 === null ? '-' : stroop1 + ' ms';
+      document.getElementById('lang1-name').textContent = 'Word matches the ink';
+      document.getElementById('lang1-rt').textContent = PTA.showMean(avg(lang1Congruent));
+      document.getElementById('lang2-name').textContent = 'Word names another color';
+      document.getElementById('lang2-rt').textContent = PTA.showMean(avg(lang1Incongruent));
+      document.getElementById('dominance-explanation').textContent = this.explainOneLanguage(stroop1);
+      this.saveResults();
+      return;
+    }
+
     // Determine dominance
     const dominant = stroop1 > stroop2 ? this.state.lang1 : this.state.lang2;
     const dominantName = this.data.languageNames[dominant];
@@ -508,6 +578,24 @@ window.Stroop = {
 
     // Save to Supabase
     this.saveResults();
+  },
+
+  /**
+   * What the effect of a run in one language says, in words.
+   * @param {?number} effect - incongruent minus congruent, ms; null when a condition had no correct answer
+   * @returns {string}
+   */
+  explainOneLanguage: function(effect) {
+    if (effect === null) {
+      return 'One of the two conditions had no correct answers, so there is no difference to report.';
+    }
+    if (effect > 0) {
+      return `You were ${effect} ms slower when the word named another color than its ink. This is the Stroop effect: ` +
+        'reading is so practised that it happens even when the task is to ignore the word. ' +
+        'The size of the difference changes from run to run; compare it with other people.';
+    }
+    return `This time you were not slower when the word named another color than its ink (${effect} ms). ` +
+      'In 48 trials that can happen. Most people are slower; compare your result with other people.';
   },
 
   /**
@@ -552,7 +640,7 @@ window.Stroop = {
    * Sends each trial with metadata to database.
    */
   saveResults: function() {
-    const experimentId = 'stroop_lang_' + this.state.lang1 + '_' + this.state.lang2;
+    const experimentId = 'stroop_lang_' + this.languages().join('_');
     const participantId = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 9);
 
     this.state.results.forEach((r, i) => {

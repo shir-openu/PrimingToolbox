@@ -1,3 +1,12 @@
+/*
+ * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
+ * line here, so any earlier state can be recovered if something goes wrong.
+ *
+ *   before every word served in both conditions, the unrelated primes were dealt evenly,
+ *   the prime was shown for whole screen frames and measured, and closing the task at
+ *   "practice finished" stopped it, 2026-12-28
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/masked_fab.js
+ */
 /**
  * =====================================================
  * PrimingToolbox - Masked Lexical Decision (V2 _fab)
@@ -162,6 +171,7 @@ window.MaskedLexical = {
     if (this._initDone) return;
     this._initDone = true;
     PTK.timers(this);
+    PTK.brief(this, 'masked-overlay');
     console.log('Masked Lexical Decision module initialized');
   },
 
@@ -236,6 +246,12 @@ window.MaskedLexical = {
   close: function () {
     this.detachKeys();
     this._clearTimers();
+    // the "press a key to begin" listener of the practice-finished screen: left on the page, that
+    // key would later start a scored block inside the closed task and save rows nobody answered
+    if (this._practiceGo) {
+      document.removeEventListener('keydown', this._practiceGo);
+      this._practiceGo = null;
+    }
     this.state.awaiting = false;
     var ov = document.getElementById('masked-overlay');
     if (ov) ov.style.display = 'none';
@@ -245,32 +261,39 @@ window.MaskedLexical = {
   },
 
   /**
-   * Condition assignment is shuffled per run - see the header. Each pass takes
-   * a fresh shuffle and flips which half gets the repetition prime, so across
-   * passes every word serves in both conditions.
+   * Condition assignment is shuffled per run - see the header. ONE shuffle serves the
+   * whole run and each pass flips which half gets the repetition prime, so across two
+   * passes every word serves in both conditions. (A fresh shuffle in every pass, as it was
+   * until 2026-12-28, did not do that: a word could be in the repetition half both times.)
+   *
+   * The unrelated primes are the words of the unrelated half themselves, each used once: the
+   * next word round the circle. The fillers' primes are dealt from a shuffled list. Drawn at
+   * random, some words appeared as primes three times and others never.
    */
   buildTrials: function (isPractice, howMany) {
     var trials = [];
     var words = this.data.words;
     var nonwords = this.data.nonwordList;
     var passes = isPractice ? 1 : this.repetitions;
+    var order = PTA.shuffleArray(words.slice());
+    var half = Math.floor(order.length / 2);
+    var deal = PTA.shuffleArray(words.slice());
 
     for (var r = 0; r < passes; r++) {
-      var order = PTA.shuffleArray(words.slice());
-      var half = Math.floor(order.length / 2);
-      order.forEach(function (w, i) {
-        var isRepetition = (r % 2 === 0) ? (i < half) : (i >= half);
-        if (isRepetition) {
-          trials.push({ prime: w.toLowerCase(), target: w, lexical: 'word', condition: 'repetition' });
-        } else {
-          var others = words.filter(function (x) { return x !== w; });
-          var p = others[Math.floor(Math.random() * others.length)];
-          trials.push({ prime: p.toLowerCase(), target: w, lexical: 'word', condition: 'unrelated' });
-        }
+      var repeated = (r % 2 === 0) ? order.slice(0, half) : order.slice(half);
+      var unrelated = (r % 2 === 0) ? order.slice(half) : order.slice(0, half);
+      var primes = unrelated.length > 1 ? unrelated : unrelated.concat(repeated);   // one word has no neighbour
+      var shift = 1 + Math.floor(r / 2) % Math.max(1, primes.length - 1);           // other pairs in later passes
+      repeated.forEach(function (w) {
+        trials.push({ prime: w.toLowerCase(), target: w, lexical: 'word', condition: 'repetition' });
       });
-      nonwords.forEach(function (nw) {
-        var p = words[Math.floor(Math.random() * words.length)];
-        trials.push({ prime: p.toLowerCase(), target: nw, lexical: 'nonword', condition: 'filler' });
+      unrelated.forEach(function (w, i) {
+        trials.push({ prime: primes[(i + shift) % primes.length].toLowerCase(), target: w,
+                      lexical: 'word', condition: 'unrelated' });
+      });
+      nonwords.forEach(function (nw, i) {
+        trials.push({ prime: deal[(i + r) % deal.length].toLowerCase(), target: nw,
+                      lexical: 'nonword', condition: 'filler' });
       });
     }
     trials = PTA.shuffleArray(trials);
@@ -278,6 +301,7 @@ window.MaskedLexical = {
   },
 
   start: function () {
+    this._brief.watch();
     this.state.results = [];
     this.state.currentTrial = 0;
     document.getElementById('masked-setup').style.display = 'none';
@@ -334,10 +358,13 @@ window.MaskedLexical = {
         var go = function (e) {
           if ((e.key || '').toUpperCase() !== self.responseKeys.word.toUpperCase()) return;
           document.removeEventListener('keydown', go);
+          self._practiceGo = null;
           box.style.fontSize = '3.4rem';
           box.style.letterSpacing = '4px';
           self.beginScored();
         };
+        if (this._practiceGo) document.removeEventListener('keydown', this._practiceGo);
+        this._practiceGo = go;
         document.addEventListener('keydown', go);
         return;
       }
@@ -356,25 +383,28 @@ window.MaskedLexical = {
     box.textContent = this.maskChar.repeat(Math.max(t.target.length, 5));
 
     this._after(function () {
-      // 2. masked prime
-      box.style.color = '#cbd5e1';
-      box.textContent = t.prime;
+      self._primeRecord = self._brief.show({
+        ms: self.timing.prime_ms,
+        // 2. masked prime, for whole screen frames
+        draw: function () {
+          return PTK.showText(box, t.prime, null, { display: 'inline-block', color: '#cbd5e1' });
+        },
+        // 3. target, which is also what masks the prime
+        next: function () {
+          var target = PTK.showText(box, t.target, null, { display: 'inline-block', color: '#ffffff' });
+          self.state.onset = performance.now();
+          self.state.awaiting = true;
 
-      self._after(function () {
-        // 3. target
-        box.style.color = '#ffffff';
-        box.textContent = t.target;
-        self.state.onset = performance.now();
-        self.state.awaiting = true;
-
-        // response window - belongs to THIS trial only
-        self._after(function () {
-          if (self.state.awaiting && self.state.currentTrial === index) {
-            self.state.awaiting = false;
-            self.record(t, index, null, null);
-          }
-        }, self.timing.target_ms);
-      }, self.timing.prime_ms);
+          // response window - belongs to THIS trial only
+          self._after(function () {
+            if (self.state.awaiting && self.state.currentTrial === index) {
+              self.state.awaiting = false;
+              self.record(t, index, null, null);
+            }
+          }, self.timing.target_ms);
+          return target;
+        }
+      });
     }, this.timing.mask_ms);
   },
 
@@ -404,7 +434,8 @@ window.MaskedLexical = {
       isPractice: isPractice,
       prime: t.prime, target: t.target,
       lexical: t.lexical, condition: t.condition,
-      response: said, correct: correct, rt: rt, timedOut: key === null
+      response: said, correct: correct, rt: rt, timedOut: key === null,
+      primeShown: this._brief.onScreen(this._primeRecord)
     };
 
     // Practice trials are shown, then discarded.
@@ -433,7 +464,9 @@ window.MaskedLexical = {
       response: r.response,
       correct: r.correct,
       rt: r.rt === null ? null : Math.round(r.rt * 100) / 100,
-      soa: this.timing.prime_ms
+      soa: this.timing.prime_ms,
+      prime_duration: this.timing.prime_ms,
+      prime_actual_ms: PTK.shownMs(r.primeShown)
     }));
   },
 
@@ -473,7 +506,9 @@ window.MaskedLexical = {
       '<p style="color:#bb7be6;font-weight:700;font-size:1.05rem;">Masked priming effect (C &minus; D): ' +
         (a.effect !== null ? a.effect + ' ms' : '-') + '</p>';
 
-    document.getElementById('masked-interpretation').innerHTML = PTK.interpret({
+    var check = PTK.primeCheck('masked-results', this.state.results.map(function (r) { return r.primeShown; }),
+      this.timing.prime_ms);
+    document.getElementById('masked-interpretation').innerHTML = check.reading ? PTK.interpretNot(check.reading) : PTK.interpret({
       effect: a.effect,
       unit: 'ms',
       effectName: 'masked priming effect',
@@ -481,7 +516,7 @@ window.MaskedLexical = {
       accuracy: a.accuracy,
       n: a.usable,
       small: 12,
-      note: 'The prime ran for ' + this.timing.prime_ms + ' ms.' +
+      note: 'The prime was set to ' + this.timing.prime_ms + ' ms.' +
             (this.timing.prime_ms > 60
               ? ' That is above the usual masked range, so the prime may have been visible and this is not strictly a masked effect.'
               : ' At this duration the prime is normally not reportable.')
@@ -494,10 +529,10 @@ window.MaskedLexical = {
     var pm = this.timing.prime_ms;
     return {
       headers: ['trial', 'prime', 'target', 'lexical', 'condition', 'response',
-                'correct', 'timed_out', 'rt_ms', 'prime_ms'],
+                'correct', 'timed_out', 'rt_ms', 'prime_ms', 'prime_on_screen_ms'],
       rows: this.state.results.map(function (r) {
         return [r.trial, r.prime, r.target, r.lexical, r.condition, r.response,
-                r.correct, r.timedOut, r.rt === null ? '' : Math.round(r.rt), pm];
+                r.correct, r.timedOut, r.rt === null ? '' : Math.round(r.rt), pm, PTK.shownMs(r.primeShown)];
       })
     };
   },

@@ -240,8 +240,8 @@ function realErrors(p) { return p._errs.filter(e => !IGNORE.test(e)); }
      await page.evaluate(() => !/coming soon/i.test(document.body.innerText)));
   ok('showLearnMore no longer alerts',
      await page.evaluate(() => !/alert/.test(String(showLearnMore))));
-  ok('all 16 experiments still in the dropdown',
-     await page.$$eval('#experimentSelect option', o => o.filter(x => x.value).length) === 16,
+  ok('all 21 experiments still in the dropdown',
+     await page.$$eval('#experimentSelect option', o => o.filter(x => x.value).length) === 21,
      String(await page.$$eval('#experimentSelect option', o => o.filter(x => x.value).length)));
   ok('UTF-8 round trip through PTA encode/decode',
      await page.evaluate(() => {

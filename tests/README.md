@@ -90,6 +90,7 @@ Two ways of checking deployment that do **not** work, both learned on
 | `builder_close` | abandoning a Template Builder leaves the experiment runnable |
 | `builders` | the two Build From Scratch pages |
 | `class_pages` | what the pages for teachers say is what the experiments do; their links, the worksheet, `?save=off` |
+| `classic_experiments` | false memory, framing, levels of processing, serial position, anchoring: material, draws, scores, links, phones |
 | `csv_export` | the download parses as CSV — a quote or comma in a stimulus does not shift the columns. This is the file the analysis is run on |
 | `data_rescue` | a run whose database is unreachable is not lost: local copy, visible warning, download button |
 | `definition_check` | the A/S/M definition check is capable of saying **no** |

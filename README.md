@@ -20,6 +20,9 @@ get a working, randomized experiment out the other end.
 - **Standard paradigms out of the box** — Stroop language-dominance, semantic priming
   (lexical decision), evaluative conditioning, AMP (affect misattribution procedure),
   subliminal and masked priming, number priming.
+- **Classics taught beside priming** — false memory (DRM lists), decision framing, levels of
+  processing, serial position and anchoring. Each says with its results which characteristics of
+  priming it has and which it lacks.
 - **Randomization and counterbalancing** — trial order shuffling and condition balancing
   handled by the engine, not by the experimenter.
 - **Participant links** — generate a link per experimenter/experiment; participants need only

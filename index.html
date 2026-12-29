@@ -145,6 +145,13 @@
         <option value="moral">Moral Priming</option>
         <option value="money">Money Priming</option>
         <option value="advertising">Advertising Priming</option>
+        <optgroup label="Classics taught beside priming">
+          <option value="false-memory">False Memory (DRM lists)</option>
+          <option value="framing">Decision Framing</option>
+          <option value="levels-of-processing">Levels of Processing</option>
+          <option value="serial-position">Serial Position</option>
+          <option value="anchoring">Anchoring</option>
+        </optgroup>
       </select>
 
       <!-- The sidebar used to carry a second '(c) Shir Sivroni' here. It is
@@ -2731,6 +2738,14 @@
   <script src="js/moral_fab.js"></script>
   <script src="js/money_fab.js"></script>
   <script src="js/advertising_fab.js"></script>
+  <!-- Classics of the same chapters: false memory, framing, levels of processing, serial position,
+       anchoring. The kit first, then the experiments that are built with it. -->
+  <script src="js/classic_kit_fab.js"></script>
+  <script src="js/false_memory_fab.js"></script>
+  <script src="js/framing_fab.js"></script>
+  <script src="js/levels_fab.js"></script>
+  <script src="js/serial_position_fab.js"></script>
+  <script src="js/anchoring_fab.js"></script>
   <script src="js/timeline_fab.js"></script>
   <script src="js/asm_validator.js"></script>
 
@@ -2979,8 +2994,21 @@
         { type: 'goal',           name: 'Goal Priming',           blurb: 'Achievement cues + persistence (Bargh & Gollwitzer, 1994)' },
         { type: 'moral',          name: 'Moral Priming',          blurb: 'Moral reminders + ethical choice (Aquino et al., 2009)' },
         { type: 'money',          name: 'Money Priming',          blurb: 'Money cues + self-sufficiency (Vohs et al., 2006)' },
-        { type: 'advertising',    name: 'Advertising Priming',    blurb: 'Incidental brand exposure (Ferraro et al., 2009)' }
+        { type: 'advertising',    name: 'Advertising Priming',    blurb: 'Incidental brand exposure (Ferraro et al., 2009)' },
+        // Classics of the same chapters. Most of them are not priming by the definition used here, and
+        // each says so under its results; before the run it says only what to do.
+        { type: 'false-memory',         name: 'False Memory',         blurb: 'Word lists (Roediger & McDermott, 1995)', classic: true },
+        { type: 'framing',              name: 'Decision Framing',     blurb: 'Choosing a plan (Tversky & Kahneman, 1981)', classic: true },
+        { type: 'levels-of-processing', name: 'Levels of Processing', blurb: 'Questions about words (Craik & Tulving, 1975)', classic: true },
+        { type: 'serial-position',      name: 'Serial Position',      blurb: 'Remembering lists (Murdock, 1962)', classic: true },
+        { type: 'anchoring',            name: 'Anchoring',            blurb: 'Guessing percentages (Tversky & Kahneman, 1974)', classic: true }
       ];
+    }
+
+    // The module of a classic experiment, or undefined for any other type.
+    function classicModule(type) {
+      return [window.FalseMemory, window.DecisionFraming, window.LevelsOfProcessing, window.SerialPosition, window.Anchoring]
+        .filter(function (m) { return m && m.key === type; })[0];
     }
 
     function closeExperimentSelector() {
@@ -3040,7 +3068,13 @@
       const list = experimentCatalog();
       count.textContent = list.length + ' experiments available';
 
-      list.forEach(function (exp) {
+      list.forEach(function (exp, i) {
+        if (exp.classic && !list[i - 1].classic) {
+          const title = document.createElement('div');
+          title.textContent = 'Classics taught beside priming';
+          title.style.cssText = 'grid-column: 1 / -1; color: #35d6d6; font-weight: 600; margin-top: 10px;';
+          grid.appendChild(title);
+        }
         const b = document.createElement('button');
         b.className = 'exp-select-btn';
         b.type = 'button';
@@ -3179,6 +3213,9 @@
       if (type === 'moral') { MoralPriming.open(); return; }
       if (type === 'money') { MoneyPriming.open(); return; }
       if (type === 'advertising') { AdvertisingPriming.open(); return; }
+
+      // Classics taught beside priming
+      if (classicModule(type)) { classicModule(type).open(); return; }
 
       loadExperimentConfig(type);
       if (!currentConfig) {
@@ -3437,7 +3474,7 @@
     function showTemplateBuilder() {
       const type = document.getElementById('experimentSelect').value;
 
-      // Six of the sixteen builders are overlays defined in this file rather
+      // Six of the builders are overlays defined in this file rather
       // than built by PTK, so they never reach PTK.markEditable. Mark whatever
       // becomes visible shortly after the dispatch below, whichever route it
       // took - one hook instead of six, and a new builder is covered for free.
@@ -3508,6 +3545,9 @@
       if (type === 'moral') { MoralPriming.openBuilder(); return; }
       if (type === 'money') { MoneyPriming.openBuilder(); return; }
       if (type === 'advertising') { AdvertisingPriming.openBuilder(); return; }
+
+      // Classics taught beside priming
+      if (classicModule(type)) { classicModule(type).openBuilder(); return; }
 
       document.getElementById('templateBuilderOverlay').classList.add('active');
     }
@@ -3783,7 +3823,8 @@
         'Stroop', 'Semantic', 'EvaluativeConditioning', 'AMP', 'NumberPriming',
         'Subliminal', 'Affective', 'Social', 'NegativePriming', 'MaskedLexical',
         'SyntacticPriming', 'RepetitionPriming',
-        'GoalPriming', 'MoralPriming', 'MoneyPriming', 'AdvertisingPriming'
+        'GoalPriming', 'MoralPriming', 'MoneyPriming', 'AdvertisingPriming',
+        'FalseMemory', 'DecisionFraming', 'LevelsOfProcessing', 'SerialPosition', 'Anchoring'
       ];
 
       var claimed = false;

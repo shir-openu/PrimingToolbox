@@ -118,11 +118,12 @@ const PURPLE = '#a78bfa';
     await p.close();
   }
 
-  console.log('\n[every builder gets it, all sixteen]');
+  console.log('\n[every builder gets it]');
   {
     const ALL = ['stroop', 'semantic', 'number-priming', 'amp', 'evaluative',
                  'affective', 'social', 'negative', 'masked', 'syntactic',
-                 'repetition', 'goal', 'moral', 'money', 'advertising'];
+                 'repetition', 'goal', 'moral', 'money', 'advertising',
+                 'false-memory', 'framing', 'levels-of-processing', 'serial-position', 'anchoring'];
     for (const key of ALL) {
       const p = await open(INDEX + '?edit=' + key);
       await new Promise(r => setTimeout(r, 700));

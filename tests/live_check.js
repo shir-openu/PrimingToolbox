@@ -42,7 +42,8 @@ function ok(name, cond, extra) {
 
 const PARADIGMS = ['Stroop','Semantic','NumberPriming','Subliminal','AMP','EvaluativeConditioning',
                    'Affective','Social','NegativePriming','MaskedLexical','SyntacticPriming',
-                   'RepetitionPriming','GoalPriming','MoralPriming','MoneyPriming','AdvertisingPriming'];
+                   'RepetitionPriming','GoalPriming','MoralPriming','MoneyPriming','AdvertisingPriming',
+                   'FalseMemory','DecisionFraming','LevelsOfProcessing','SerialPosition','Anchoring'];
 
 (async () => {
   console.log('\nchecking ' + LIVE + '\n');

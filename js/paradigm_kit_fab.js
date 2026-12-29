@@ -532,6 +532,8 @@ window.PTK = (function () {
    * @param {number} [o.n]              trials contributing
    * @param {number} [o.small]          below this magnitude, call it no effect
    * @param {string} [o.note]           paradigm-specific caveat, appended
+   * @param {boolean} [o.fewAnswers]    an effect that is not small, but one person gives only a few
+   *                                    answers: do not say that such effects are small
    * @returns {string} HTML paragraph
    */
   PTK.interpret = function (o) {
@@ -549,15 +551,17 @@ window.PTK = (function () {
       var inPredicted = (effect * sign) > 0;
       if (mag < small) {
         parts.push('Your ' + PTK.esc(name) + ' is ' + effect + ' ' + PTK.esc(unit) +
+          (o.fewAnswers ? ', which is close to zero. One person gives only a few answers here, so that happens.' :
           ', which is close to zero. In a single short session that is a perfectly ordinary result - ' +
-          'these effects are small and usually need many participants to show up reliably.');
+          'these effects are small and usually need many participants to show up reliably.'));
       } else if (inPredicted) {
         parts.push('Your ' + PTK.esc(name) + ' is ' + effect + ' ' + PTK.esc(unit) +
           ', in the direction the paradigm predicts.');
       } else {
         parts.push('Your ' + PTK.esc(name) + ' is ' + effect + ' ' + PTK.esc(unit) +
+          (o.fewAnswers ? ', which runs opposite to the usual direction. One person gives only a few answers here, so that happens.' :
           ', which runs opposite to the usual direction. That is not a mistake on your part - ' +
-          'reversals are common in one person over few trials.');
+          'reversals are common in one person over few trials.'));
       }
     }
 
@@ -941,6 +945,22 @@ window.PTK = (function () {
 
       function redraw() {
         listWrap.innerHTML = '';
+        // a filled box hides its placeholder, so with several boxes in a row their names stand above
+        if (group.type === 'rows' && group.fields.length > 1) {
+          var names = document.createElement('div');
+          names.className = 'ptk-box-names';
+          names.style.cssText = 'display:flex;gap:8px;align-items:flex-end;margin-bottom:6px;color:#9aa6b2;font-size:.8rem;line-height:1.35;';
+          group.fields.forEach(function (f) {
+            var n = document.createElement('div');
+            n.style.cssText = 'flex:1 1 0;min-width:0;overflow-wrap:break-word;';
+            n.textContent = f.label;
+            names.appendChild(n);
+          });
+          var rest = document.createElement('div');       // above the minus button
+          rest.style.cssText = 'flex:0 0 36px;';
+          names.appendChild(rest);
+          listWrap.appendChild(names);
+        }
         current.forEach(function (item, i) {
           var row = document.createElement('div');
           row.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:8px;';
@@ -948,6 +968,7 @@ window.PTK = (function () {
           if (group.type === 'rows') {
             group.fields.forEach(function (f) {
               var inp = textInput(item[f.key], f.label);
+              inp.setAttribute('aria-label', f.label);
               inp.style.flex = '1 1 0';
               inp.oninput = function () { item[f.key] = inp.value; };
               row.appendChild(inp);
@@ -1408,6 +1429,9 @@ window.PTK = (function () {
    * @param {Object} mod
    * @param {Object} spec  needs: name, source, accent, howToPlay[], example (HTML),
    *                       abcd{A,B,C,D}, characteristics{...}, startFn, closeFn
+   *                       explainAfter: true shows coverName instead of the name and leaves out
+   *                       the source and the ABCD panel, for a task whose answers would change if
+   *                       people knew what it measures (js/classic_kit_fab.js shows them at the end)
    */
   /**
    * The "What is being measured: the ABCD framework" panel, on its own.
@@ -1429,12 +1453,14 @@ window.PTK = (function () {
     // Pages in a subdirectory pass their own prefix; index.html needs none.
     var base = spec.articleBase == null ? 'article/abcd-framework.html' : spec.articleBase;
 
+    var allMet = true;
     var chars = ['association', 'secondariness', 'modulation'].map(function (k) {
       var v = (spec.characteristics || {})[k];
       if (!v) return '';
-      var met = /^NOT MET/i.test(v);
+      var colour = /^NOT MET/i.test(v) ? '#f87171' : /^OPEN/.test(v) ? '#ffd166' : '#35d6d6';
+      if (colour !== '#35d6d6') allMet = false;
       return '<div style="margin-bottom:10px;line-height:1.7;color:#c4ccd6;font-size:.93rem;">' +
-        '<span style="color:' + (met ? '#f87171' : '#35d6d6') + ';font-weight:700;text-transform:capitalize;">' +
+        '<span style="color:' + colour + ';font-weight:700;text-transform:capitalize;">' +
         k + ':</span> ' + e(v) + '</div>';
     }).join('');
 
@@ -1454,7 +1480,7 @@ window.PTK = (function () {
              'padding:22px 24px;margin-bottom:22px;text-align:left;">' +
         '<h3 style="color:' + e(accent) + ';margin-bottom:6px;font-size:1.05rem;">What is being measured: the ABCD framework</h3>' +
         '<p style="color:#9aa6b2;font-size:.88rem;line-height:1.6;margin-bottom:16px;">' +
-          'Every priming experiment on this platform is described the same way, so designs from different ' +
+          'Every experiment on this platform is described the same way, so designs from different ' +
           'fields can be compared. <a href="' + e(base) + e(spec.articleAnchor || '') +
           '" style="color:' + e(accent) + ';font-weight:600;">' +
           (spec.articleAnchor && spec.articleAnchor !== '#s2'
@@ -1464,7 +1490,7 @@ window.PTK = (function () {
         '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;">' + abcd + '</div>' +
         '<div style="margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,.09);">' +
           '<div style="color:#e5e7eb;font-size:.92rem;margin-bottom:10px;font-weight:600;">' +
-            'The three characteristics that make this priming</div>' + chars +
+            (allMet ? 'The three characteristics that make this priming' : 'Is this priming? The three characteristics') + '</div>' + chars +
           (spec.boundaryNote
             ? '<div style="margin-top:12px;border-left:3px solid #e38b82;background:rgba(153,15,35,.14);' +
                      'border-radius:0 10px 10px 0;padding:12px 14px;color:#d6c2c6;font-size:.9rem;line-height:1.65;">' +
@@ -1548,8 +1574,9 @@ window.PTK = (function () {
     }).join('');
 
     box.innerHTML =
-      '<h2 style="color:' + e(accent) + ';margin-bottom:4px;">' + e(spec.name) + '</h2>' +
-      '<p class="subtitle" style="color:#64748b;margin-bottom:22px;">' + e(spec.source || '') + '</p>' +
+      '<h2 style="color:' + e(accent) + ';margin-bottom:4px;">' + e(spec.explainAfter ? spec.coverName : spec.name) + '</h2>' +
+      '<p class="subtitle" style="color:' + (spec.explainAfter ? '#9aa6b2' : '#64748b') + ';margin-bottom:22px;">' +
+        e(spec.explainAfter ? 'What is measured here is explained with your results.' : spec.source || '') + '</p>' +
 
       // ---- the box that makes the task obvious ----
       '<div style="background:rgba(102,126,234,.15);border:2px solid rgba(102,126,234,.4);' +
@@ -1568,7 +1595,7 @@ window.PTK = (function () {
       '</div>' +
 
       // ---- what is being measured ----
-      PTK.abcdPanel(spec) +
+      (spec.explainAfter ? '' : PTK.abcdPanel(spec)) +
 
       '<div id="' + e(spec.key) + '-params" style="color:#64748b;font-size:.85rem;margin:0 auto 18px;' +
              'max-width:560px;line-height:1.7;"></div>' +

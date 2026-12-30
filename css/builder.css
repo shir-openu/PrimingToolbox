@@ -214,6 +214,9 @@ select option { background: #131a28; color: #e5e7eb; }
   background: var(--sb-bg);
   padding: 8px 0 6px;
 }
+@media (max-width: 768px) {              /* on a phone it would cover the steps that it belongs to */
+  .sb-timeline-host { position: static; }
+}
 .sb-timeline-host .timeline-container {
   position: static;
   inset: auto;

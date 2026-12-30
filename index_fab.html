@@ -1,5 +1,9 @@
 <!DOCTYPE html>
 <!--
+  PREVIOUS VERSION ON GITHUB (before the form "What should we improve?", 2026-12-30):
+      https://github.com/shir-openu/PrimingToolbox/blob/43304b0/index.html
+-->
+<!--
   PREVIOUS VERSION ON GITHUB (before the front page fitted a phone, 2026-12-30):
       https://github.com/shir-openu/PrimingToolbox/blob/acbbb26/index.html
 -->
@@ -90,6 +94,7 @@
 
   <!-- Stylesheets -->
   <link rel="stylesheet" href="css/main.css?v=1.7">
+  <link rel="stylesheet" href="css/feedback.css?v=1.0">
   <link rel="stylesheet" href="css/background.css?v=1.0">
   <link rel="stylesheet" href="css/experiment.css?v=1.1">
 </head>
@@ -167,7 +172,7 @@
     <main class="main">
       <h1>PrimingToolbox</h1>
       <p class="subtitle">A universal platform for priming experiments</p>
-      <p class="subtitle"><a href="teach/index.html" style="color:#35d6d6;">For teachers: four experiments with a lesson plan and a worksheet</a></p>
+      <p class="subtitle"><a href="teach/index.html" style="color:#35d6d6;">For teachers: four experiments with a lesson plan and a worksheet</a><span class="fb-link"><br><a href="feedback.html?from=front%20page" style="color:#35d6d6;">What should we improve? Tell us in one minute</a></span></p>
 
       <!-- Module Cards - Two Column Layout -->
       <div class="modules-layout">
@@ -2752,6 +2757,7 @@
   <script src="js/anchoring_fab.js"></script>
   <script src="js/timeline_fab.js"></script>
   <script src="js/asm_validator.js"></script>
+  <script src="js/feedback_fab.js"></script>
 
   <!-- Main Application Script -->
   <script>
@@ -3840,7 +3846,7 @@
           continue;
         }
         try {
-          if (mod.checkUrlConfig()) { claimed = true; break; }
+          if (mod.checkUrlConfig()) { claimed = PTA.participantLink = true; break; }
         } catch (e) {
           console.error('index.html: ' + name + '.checkUrlConfig() threw', e);
         }
@@ -3856,7 +3862,7 @@
   </script>
 
   <footer class="site-footer">
-    &copy; Shir Sivroni<span class="sep">|</span><a href="teach/index.html">For teachers</a><span class="sep">|</span><a href="what-is-saved.html">What is saved</a>
+    &copy; Shir Sivroni<span class="sep">|</span><a href="teach/index.html">For teachers</a><span class="sep">|</span><a href="what-is-saved.html">What is saved</a><span class="fb-link"><span class="sep">|</span><a href="feedback.html?from=front%20page">What should we improve?</a></span>
   </footer>
 
 

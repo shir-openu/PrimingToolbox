@@ -177,4 +177,5 @@ body::after {
 
 .site-footer a:hover { color: #ff4db8; border-bottom-color: #ff4db8; }
 
-.site-footer .sep { opacity: 0.45; margin: 0 8px; }
+.site-footer .sep { opacity: 0.45; margin: 0 8px; display: inline-block; }      /* a line may break beside it */
+.site-footer a { white-space: nowrap; }                                          /* and not inside a link */

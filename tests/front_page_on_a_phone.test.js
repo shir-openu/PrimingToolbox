@@ -53,7 +53,7 @@ const look = p => p.evaluate(async () => {
     ok(size + ': the title, the link for teachers and the first card are inside the window',
        [f.h1, f.teachers, f.card].every(b => b.left >= 0 && b.right <= w + 1) && f.teachers.bottom < h, JSON.stringify(f));
     ok(size + ': the page is not wider than the window', r.wide <= w, String(r.wide));
-    ok(size + ': the links of the footer can be pressed', r.links.length === 2 && r.links.every(Boolean), r.links.join());
+    ok(size + ': the links of the footer can be pressed', r.links.length === 3 && r.links.every(Boolean), r.links.join());
     ok(size + ': at the end of the page the timeline covers no card', !r.covered);
     if (w > 760) ok(size + ': the timeline is at the bottom of the window from the start', Math.abs(f.strip.bottom - h) <= 1, JSON.stringify(f.strip));
     else ok(size + ': the timeline does not cover half of a phone', f.strip.top >= h, JSON.stringify(f.strip));

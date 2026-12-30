@@ -2,6 +2,9 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before the form "What should we improve?", 2026-12-30
+ *   https://github.com/shir-openu/PrimingToolbox/blob/43304b0/js/core_fab.js
+ *
  *   before a run with save=off left no copy in the browser either, two unsaved runs were kept apart and the
  *   closing screen knew whether the answers were saved, 2026-12-30
  *   https://github.com/shir-openu/PrimingToolbox/blob/acbbb26/js/core_fab.js
@@ -1267,7 +1270,8 @@ PTA.EVENT_TYPES = [
   'draft_saved',            // E: experiments created, drafts included
   'link_generated',         // P: experiments published
   'preview_run',            // engagement
-  'participant_completed'   // C: cross-check against experiment_results
+  'participant_completed',  // C: cross-check against experiment_results
+  'feedback'                // what somebody wrote in the form "What should we improve?" (js/feedback_fab.js)
 ];
 
 /**
@@ -1307,9 +1311,10 @@ PTA.sessionId = function() {
  * @param {string} type - one of PTA.EVENT_TYPES
  * @param {Object} [detail] - {experimentType, userExperimentId, email, ...rest}
  *        Anything else in `detail` is kept as JSON in the payload column.
+ * @returns {Promise<boolean>} true when the database has it. Only the form waits for this.
  */
 PTA.logEvent = function(type, detail) {
-  if (PTA.savingIsOff()) return;                 // and no number for this browser is made either
+  if (PTA.savingIsOff()) return Promise.resolve(false);     // and no number for this browser is made either
   detail = detail || {};
   if (PTA.EVENT_TYPES.indexOf(type) === -1) {
     console.warn('PTA.logEvent: unknown event type "' + type + '"');
@@ -1327,10 +1332,11 @@ PTA.logEvent = function(type, detail) {
     timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || null;
   } catch (e) { /* old browser: the covariate is simply missing */ }
 
+  const opinion = type === 'feedback';           // not connected to this browser or to this visit
   const row = {
-    experimenter_key: PTA.experimenterKey(),
+    experimenter_key: opinion ? 'feedback' : PTA.experimenterKey(),
     experimenter_email: detail.email || null,
-    session_id: PTA.sessionId(),
+    session_id: opinion ? 'fb_' + Math.random().toString(36).slice(2, 11) : PTA.sessionId(),
     event_type: type,
     experiment_type: detail.experimentType || null,
     user_experiment_id: detail.userExperimentId || null,
@@ -1340,16 +1346,16 @@ PTA.logEvent = function(type, detail) {
     client_timezone: timezone
   };
 
-  if (!PTA.supabase) return;                 // nothing to send to; drop it
+  if (!PTA.supabase) return Promise.resolve(false);         // nothing to send to; drop it
   if (PTA.blockRealWrite(PTA.supabase)) {    // a test run: never touch the real project
     if (!PTA._automationNoted) {
       PTA._automationNoted = true;
       console.log('PTA: automated browser detected - telemetry is not being sent.');
     }
-    return;
+    return Promise.resolve(false);
   }
   try {
-    PTA.supabase.from('platform_events').insert(row).then(
+    return PTA.supabase.from('platform_events').insert(row).then(
       ({ error }) => {
         // A missing table means the SQL has not been run yet. Say so once, not
         // once per event, or the console fills up and hides everything else.
@@ -1360,10 +1366,11 @@ PTA.logEvent = function(type, detail) {
             '). Run sql/create_platform_events_table.sql. ' +
             'Experimenter-layer analytics are not being recorded until then.');
         }
+        return !error;
       },
-      () => { /* network: telemetry is never worth surfacing */ }
+      () => false                                // network: telemetry is never worth surfacing
     );
-  } catch (e) { /* same */ }
+  } catch (e) { return Promise.resolve(false); }
 };
 
 /**

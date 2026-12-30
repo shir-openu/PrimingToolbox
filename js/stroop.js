@@ -2,6 +2,9 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before the results said how many mistakes there were, and the closing screen whether the answers were saved, 2026-12-30
+ *   https://github.com/shir-openu/PrimingToolbox/blob/acbbb26/js/stroop.js
+ *
  *   before it could run in one language, and before every colour word came equally often in the
  *   incongruent trials with any number of colours, 2026-12-28
  *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/stroop.js
@@ -224,8 +227,7 @@ window.Stroop = {
         <div style="font-size: 48px; margin-bottom: 20px;">&#10003;</div>
         <h2 style="color: #4ade80; margin-bottom: 15px;">Thank You!</h2>
         <p style="color: #c0c0c0; margin-bottom: 25px; font-size: 16px;">
-          Your responses have been recorded successfully.<br>
-          You may now close this window.
+          ${PTA.thankYouLine()}
         </p>
         <button onclick="this.closest('div').parentElement.remove()" style="background: linear-gradient(135deg, #4ade80, #22c55e); border: none; color: white; padding: 14px 35px; border-radius: 10px; cursor: pointer; font-size: 16px; font-weight: 600;">Close</button>
       </div>
@@ -562,7 +564,8 @@ window.Stroop = {
       document.getElementById('lang1-rt').textContent = PTA.showMean(avg(lang1Congruent));
       document.getElementById('lang2-name').textContent = 'Word names another color';
       document.getElementById('lang2-rt').textContent = PTA.showMean(avg(lang1Incongruent));
-      document.getElementById('dominance-explanation').textContent = this.explainOneLanguage(stroop1);
+      document.getElementById('dominance-explanation').textContent = this.explainOneLanguage(stroop1) + ' ' +
+        this.countMistakes(this.state.results.length - correctResults.length, this.state.results.length);
       this.saveResults();
       return;
     }
@@ -574,10 +577,21 @@ window.Stroop = {
 
     // Generate explanation
     const explanation = this.generateExplanation(stroop1, stroop2);
-    document.getElementById('dominance-explanation').textContent = explanation;
+    document.getElementById('dominance-explanation').textContent = explanation + ' ' +
+      this.countMistakes(this.state.results.length - correctResults.length, this.state.results.length);
 
     // Save to Supabase
     this.saveResults();
+  },
+
+  /**
+   * The averages leave mistakes out, so the screen says how many there were.
+   * @param {number} wrong
+   * @param {number} trials
+   * @returns {string}
+   */
+  countMistakes: function(wrong, trials) {
+    return (wrong === 0 ? 'No mistakes' : wrong === 1 ? '1 mistake' : wrong + ' mistakes') + ' in ' + trials + ' trials.';
   },
 
   /**

@@ -132,11 +132,25 @@ async function open(browser, address, width) {
       const box = document.getElementById('class-link'), off = document.getElementById('save-off'), run = document.querySelector('.teach-run a.btn');
       const before = [box.value, run.getAttribute('href')];
       off.click();
-      return { before, after: [box.value, run.getAttribute('href')] };
+      const starts = Array.from(document.querySelectorAll('a[href*="?open="]')).map(a => a.getAttribute('href'));
+      return { before, after: [box.value, run.getAttribute('href')], starts, all: starts.every(h => /&save=off$/.test(h)) };
     });
     ok(name + ': the link opens this experiment, and with the box ticked it saves nothing',
        r.before[0] === 'https://shir-openu.github.io/PrimingToolbox/' + r.before[1].replace('../index.html', '') &&
        r.after[0] === r.before[0] + '&save=off' && r.after[1] === r.before[1] + '&save=off', JSON.stringify(r));
+    ok(name + ': the box counts for every link that starts an experiment (' + r.starts.length + ')', r.all, r.starts.join(' '));
+    const said = await p.evaluate(async () => {
+      const button = document.getElementById('copy-link'), out = [];
+      Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('no')) }, configurable: true });
+      for (const works of [false, true]) {
+        document.execCommand = () => works;
+        button.click();
+        await new Promise(r => setTimeout(r, 50));
+        out.push(button.textContent);
+      }
+      return out;
+    });
+    ok(name + ': "Copied" is said only when it was copied', said.join() === 'Press Ctrl+C,Copied', said.join());
     await p.emulateMediaType('print');
     const seen = await p.evaluate(() => {
       const shown = q => Array.from(document.querySelectorAll(q)).filter(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').length;

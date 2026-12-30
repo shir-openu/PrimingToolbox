@@ -244,8 +244,8 @@ window.FalseMemory = PTK.classic({
         '<span style="color:#9aa6b2;">The bars say how often you answered that a word was shown.</span>',
         believed.length
           ? 'You called these words shown: <b style="color:#bb7be6;">' + PTK.esc(believed.map(function (x) { return x.word; }).join(', ')) +
-            '</b>. None of them was ever on the screen' + (sure ? ', and you were sure about ' + sure + ' of them.' : '.')
-          : 'You did not call any missing word shown.'
+            '</b>. None of them was in the lists you read' + (sure ? ', and you were sure about ' + sure + ' of them.' : '.')
+          : 'Of the lists you read, you called no missing word shown.'
       ],
       interpret: {
         effect: led === null || notLed === null ? null : led - notLed,

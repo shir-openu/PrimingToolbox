@@ -2,6 +2,10 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before a run with save=off left no copy in the browser either, two unsaved runs were kept apart and the
+ *   closing screen knew whether the answers were saved, 2026-12-30
+ *   https://github.com/shir-openu/PrimingToolbox/blob/acbbb26/js/core_fab.js
+ *
  *   before results were read through functions that ask for the e-mail address and the experiment
  *   ID, "Get My Data" went past 1000 rows, and ?save=off, 2026-12-28
  *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/core_fab.js
@@ -405,6 +409,7 @@ PTA.stampClientContext = function(rows) {
  * @returns {Promise<Object>} Result with data or error property
  */
 PTA.saveTrialResult = async function(tableName, trialData) {
+  if (PTA.savingIsOff() || PTA.blockRealWrite(PTA.supabase)) return { error: 'blocked', blocked: true };
   if (!PTA.supabase) {
     console.error('PTA: Supabase not initialized');
     return { error: 'Supabase not initialized' };
@@ -444,6 +449,23 @@ PTA.saveTrialResult = async function(tableName, trialData) {
  * @returns {Promise<Object>} Result with data or error property
  */
 PTA.saveAllResults = async function(tableName, trialsData, rescueOpts) {
+  PTA._onTheWay.add(trialsData);
+  try {
+    const out = await PTA._saveAll(tableName, trialsData, rescueOpts);
+    if (!out.error) PTA._savedRows += trialsData.length;
+    return out;
+  } finally {
+    PTA._onTheWay.delete(trialsData);
+  }
+};
+
+// What became of the answers of this page. The closing screen and the red box are written from these.
+PTA._onTheWay = new Set();             // lists of rows that were sent and have no reply yet
+PTA._savedRows = 0;                    // rows that the database has taken
+PTA._notDownloaded = [];               // rows that reached neither the database nor a file of the participant
+PTA._downloadedRows = 0;               // rows that only the participant's file holds
+
+PTA._saveAll = async function(tableName, trialsData, rescueOpts) {
   const rescue = (reason) => {
     if (typeof PTA.rescueUnsavedResults !== 'function') return;
     const o = Object.assign({}, rescueOpts || {});
@@ -453,6 +475,13 @@ PTA.saveAllResults = async function(tableName, trialsData, rescueOpts) {
     }
     PTA.rescueUnsavedResults(trialsData, o);
   };
+
+  // Asked to save nothing: no row is sent, and no copy is kept in the browser. This stands before the
+  // next check, because a school network may block the database library.
+  if (PTA.savingIsOff()) {
+    console.log('PTA: save=off - nothing is sent, nothing is kept.');
+    return { error: 'blocked: save=off', blocked: true };
+  }
 
   if (!PTA.supabase) {
     console.error('PTA: Supabase not initialized');
@@ -466,10 +495,6 @@ PTA.saveAllResults = async function(tableName, trialsData, rescueOpts) {
   // research data with nothing said. Loud, because a silently skipped save is
   // the exact failure this whole session has been about.
   if (PTA.blockRealWrite(PTA.supabase)) {
-    if (PTA.savingIsOff()) {
-      console.log('PTA: save=off - nothing is sent.');
-      return { error: 'blocked: save=off', blocked: true };
-    }
     console.warn('PTA: automated browser - refusing to write ' + trialsData.length +
                  ' rows to the live project. Set window.__PTBX_ALLOW_TELEMETRY to override.');
     return { error: 'blocked: automated browser', blocked: true };
@@ -624,6 +649,7 @@ PTA.fetchExperimenterData = async function(tableName, experimenterEmail, experim
  * @returns {Promise<Object>} Result with isDuplicate boolean or error
  */
 PTA.checkDuplicateParticipation = async function(tableName, experimentId, externalId) {
+  if (PTA.savingIsOff()) return { isDuplicate: false };          // the question itself would send the participant's ID
   if (!PTA.supabase) {
     console.error('PTA: Supabase not initialized');
     return { error: 'Supabase not initialized' };
@@ -682,6 +708,7 @@ PTA.checkDuplicateParticipation = async function(tableName, experimentId, extern
  * @returns {Promise<string|null>} the ID, or null if the participant gave up
  */
 PTA.collectExternalId = function (opts) {
+  if (PTA.savingIsOff()) return Promise.resolve(null);           // nothing is saved, so nobody has to say who they are
   opts = opts || {};
   var table = opts.table || 'experiment_results';
   var accent = opts.accent || '#7b5cff';
@@ -789,6 +816,7 @@ PTA.collectExternalId = function (opts) {
  * @param {string} [tableName='experiment_results'] - Target table
  */
 PTA.saveToSupabase = function(trialData, tableName) {
+  if (PTA.savingIsOff()) return;
   if (PTA.blockRealWrite(PTA.supabase)) {
     if (!PTA._automationNotedTrial) {
       PTA._automationNotedTrial = true;
@@ -827,7 +855,7 @@ PTA.saveToSupabase = function(trialData, tableName) {
       .insert(strip(row))
       .then(
         ({ error }) => {
-          if (!error) return;
+          if (!error) { PTA._onTheWay.delete(batch); PTA._savedRows++; return; }
 
           const missing = PTA.missingColumnFrom(error);
           if (missing && retriesLeft > 0) {
@@ -841,18 +869,22 @@ PTA.saveToSupabase = function(trialData, tableName) {
           }
 
           console.error('PTA: Error saving trial', error);
+          PTA._onTheWay.delete(batch);
           PTA._bufferFailedTrial(row, (error && error.message) || String(error));
         },
         // Without this second callback a network-level throw became an unhandled
         // rejection: nothing logged, nothing buffered, the trial simply gone.
         (e) => {
           console.error('PTA: Exception saving trial', e);
+          PTA._onTheWay.delete(batch);
           PTA._bufferFailedTrial(row, (e && e.message) || String(e));
         }
       );
   };
 
-  send(PTA.stampClientContext(trialData), 4);
+  const batch = [PTA.stampClientContext(trialData)];
+  PTA._onTheWay.add(batch);
+  send(batch[0], 4);
 };
 
 /* ---- the per-trial failure buffer ------------------------------------- *
@@ -892,11 +924,23 @@ PTA.flushFailedTrials = function() {
   }
 };
 
-// A tab closed mid-run would otherwise drop whatever is still in the buffer
-// without ever offering it. This at least writes the localStorage copy.
+// Leaving the page while answers are on their way, or not downloaded yet, would lose them: the browser asks first.
+// Whoever leaves all the same leaves a copy in the browser.
 if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('beforeunload', function (e) {
+    if (!PTA._onTheWay.size && !PTA._failedTrials.length && !PTA._notDownloaded.length) return;
+    e.preventDefault();
+    e.returnValue = true;                                // for browsers that do not know the line above
+  });
   window.addEventListener('pagehide', function () {
     if (PTA._failedTrials.length) PTA.flushFailedTrials();
+    const rows = [].concat(...PTA._onTheWay);
+    if (rows.length) {
+      PTA._keepCopy(PTA.stampClientContext(rows), {
+        experimentName: rows[0].experiment_name || rows[0].experiment_id,
+        reason: 'the page was closed before the server had answered'
+      });
+    }
   });
 }
 
@@ -1203,13 +1247,16 @@ PTA.blockRealWrite = function(client) {
  * (index.html?open=semantic&save=off). The results screen and the downloads work as usual.
  * @returns {boolean}
  */
-PTA.savingIsOff = function() {
+PTA.savingIsOff = function() { return PTA._saveOff; };
+
+// Read once: the closing screen of a participant tidies the address, and the page must not start to save after that.
+PTA._saveOff = (function () {
   try {
     return new URLSearchParams(window.location.search).get('save') === 'off';
   } catch (e) {
     return false;
   }
-};
+})();
 
 PTA.EVENT_TYPES = [
   'session_start',          // D: active days.  R: returns
@@ -1262,6 +1309,7 @@ PTA.sessionId = function() {
  *        Anything else in `detail` is kept as JSON in the payload column.
  */
 PTA.logEvent = function(type, detail) {
+  if (PTA.savingIsOff()) return;                 // and no number for this browser is made either
   detail = detail || {};
   if (PTA.EVENT_TYPES.indexOf(type) === -1) {
     console.warn('PTA.logEvent: unknown event type "' + type + '"');
@@ -1368,6 +1416,7 @@ PTA._rescued = (typeof WeakSet !== 'undefined') ? new WeakSet() : null;
 PTA.rescueUnsavedResults = function(rows, opts) {
   opts = opts || {};
   if (!rows || !rows.length) return null;
+  if (PTA.savingIsOff()) return null;                    // nobody asked for these rows to be kept
 
   // saveAllResults rescues centrally, and a caller may rescue the same array
   // again with a better host. The array identity is the batch identity, so one
@@ -1377,15 +1426,27 @@ PTA.rescueUnsavedResults = function(rows, opts) {
     PTA._rescued.add(rows);
   }
 
+  const kept = PTA.stampClientContext(rows);             // with the time zone, like the rows that are saved
+  const key = PTA._keepCopy(kept, opts);                 // 1. a copy that survives the results screen
+
+  /* 2 + 3. say it on screen, and give them the file ----------------------- */
+  PTA._notDownloaded = PTA._notDownloaded.concat(kept);
+  PTA.showUnsavedPanel(opts);
+  return key;
+};
+
+/**
+ * Keep a copy of these rows in the browser, for PTA.listUnsavedResults() and PTA.downloadUnsavedResults(key).
+ * @returns {string|null} its key
+ */
+PTA._keepCopy = function(rows, opts) {
+  if (PTA.savingIsOff()) return null;
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  const safeName = String(opts.experimentName || 'experiment')
-    .replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'experiment';
-  const filename = 'PrimingToolbox_UNSAVED_' + safeName + '_' + stamp + '.csv';
 
   /* 1. a copy that survives the results screen ---------------------------- */
   let key = null;
   try {
-    key = 'ptbx_unsaved_' + stamp;
+    key = 'ptbx_unsaved_' + stamp + '_' + Math.random().toString(36).slice(2, 6);      // two runs can end in one second
     localStorage.setItem(key, JSON.stringify({
       savedAt: stamp,
       experiment: opts.experimentName || '',
@@ -1402,11 +1463,43 @@ PTA.rescueUnsavedResults = function(rows, opts) {
     key = null;
   }
 
-  /* 2 + 3. say it on screen, and give them the file ----------------------- */
+  return key;
+};
+
+/** True while an experiment is on the screen, between its first page and its results. */
+PTA._duringARun = function() {
+  const seen = e => !!e && e.getClientRects().length > 0;
+  return seen(document.getElementById('experimentTrial')) ||
+    Array.from(document.querySelectorAll('[id$="-overlay"]:not([id*="builder"])')).some(o =>
+      seen(o) && !Array.from(o.querySelectorAll('[id$="-setup"], [id$="-results"]')).some(seen));
+};
+
+/** The first page or the results of an experiment, if one of them is open. */
+PTA._openScreen = function() {
+  return Array.from(document.querySelectorAll('#experimentSetup, #experimentResults, [id$="-setup"], [id$="-results"]'))
+    .find(e => e.getClientRects().length > 0) || null;
+};
+
+/**
+ * One box for everything on this page that was neither saved nor downloaded; a second run that fails is
+ * added to it. It stands at the top of the page of the experiment that is open, or on its closing screen, so that
+ * it covers nothing; with no experiment open it stands above the page. During a run it is not there.
+ * @param {Object} [opts] - as in PTA.rescueUnsavedResults
+ */
+PTA.showUnsavedPanel = function(opts) {
+  opts = opts || {};
+  const rows = PTA._notDownloaded;
+  if (!rows.length) return;
+  clearInterval(PTA._panelKeeper);
+  const safeName = String(opts.experimentName || rows[0].experiment_id || 'experiment')
+    .replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'experiment';
+  const filename = 'PrimingToolbox_UNSAVED_' + safeName + '_' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.csv';
+
   // Built as DOM nodes, never as an HTML string: the experiment name comes from
   // a ?config= URL and must not be able to inject markup into this panel.
   try {
-    if (document.getElementById('pta-unsaved-panel')) return key;
+    const old = document.getElementById('pta-unsaved-panel');
+    if (old) old.remove();
 
     const box = document.createElement('div');
     box.id = 'pta-unsaved-panel';
@@ -1418,24 +1511,26 @@ PTA.rescueUnsavedResults = function(rows, opts) {
 
     const h = document.createElement('div');
     h.style.cssText = 'font-weight:700;font-size:1.02rem;color:#ff8fa3;margin-bottom:6px;';
-    h.textContent = 'Your results were NOT saved to the database.';
     box.appendChild(h);
 
     const p = document.createElement('div');
     p.style.cssText = 'font-size:.93rem;margin-bottom:10px;';
-    p.textContent = 'The server could not be reached, so these ' + rows.length +
-      ' trials exist only in this browser window. Download them now and send the file ' +
-      'to whoever gave you this link - closing this tab without downloading loses them.';
+    const n = rows.length + (rows.length === 1 ? ' trial' : ' trials');
+    p.textContent = n + ' could not be sent. Please download the file now, and send it to whoever gave you this link.';
     box.appendChild(p);
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = 'Download my data (' + rows.length + ' trials)';
+    btn.textContent = 'Download my data (' + n + ')';
     btn.style.cssText =
       'background:#e38b82;color:#2a0d10;border:none;border-radius:9px;padding:11px 22px;' +
       'font-size:.95rem;font-weight:700;cursor:pointer;font-family:inherit;';
     btn.addEventListener('click', function () {
       PTA.exportToCSV(rows, filename);
+      PTA._notDownloaded = PTA._notDownloaded.filter(r => rows.indexOf(r) === -1);
+      PTA._downloadedRows += rows.length;
+      downloaded = Date.now();
+      p.textContent = 'Please send the file to whoever gave you this link.';
       btn.textContent = 'Downloaded - check your Downloads folder';
       btn.disabled = true;
       btn.style.opacity = '.7';
@@ -1448,19 +1543,67 @@ PTA.rescueUnsavedResults = function(rows, opts) {
     why.textContent = opts.reason ? 'Reason: ' + String(opts.reason) : '';
     if (opts.reason) box.appendChild(why);
 
-    const host = opts.host && opts.host.appendChild ? opts.host : null;
-    if (host) {
-      host.insertBefore(box, host.firstChild);
-    } else {
-      box.style.cssText += 'position:fixed;top:14px;left:50%;transform:translateX(-50%);' +
-        'max-width:620px;width:calc(100% - 28px);z-index:99999;background:#2a0d10;box-shadow:0 12px 40px rgba(0,0,0,.6);';
-      document.body.appendChild(box);
-    }
+    let downloaded = 0;
+    const plain = box.style.cssText;
+    const place = function () {
+      const line = document.getElementById('pta-closing-line');
+      const under = line && (line.closest('p') || line);                       // the closing screen speaks of this box
+      const given = opts.host && opts.host.appendChild && opts.host.getClientRects().length ? opts.host : null;
+      const screen = under ? under.parentNode : given || PTA._openScreen();
+      const run = !screen && PTA._duringARun();
+      if (downloaded && !screen && (run || Date.now() - downloaded > 4000)) {
+        clearInterval(PTA._panelKeeper);
+        box.remove();
+        return;
+      }
+      h.textContent = (PTA._savedRows ? 'Some answers' : 'Your results') + ' were NOT saved to the database.';
+      if (screen && box.parentNode !== screen) {
+        box.style.cssText = plain;
+        screen.insertBefore(box, under ? under.nextSibling : screen.firstChild);
+        if (under && screen.parentNode !== document.body) {                    // on a low screen its Close button has to be reachable
+          screen.parentNode.style.overflow = 'auto';
+          screen.parentNode.style.alignItems = 'safe center';
+        }
+      } else if (!screen && box.parentNode !== document.body) {
+        box.style.cssText = plain + 'position:fixed;top:14px;left:50%;transform:translateX(-50%);' +
+          'max-width:620px;width:calc(100% - 28px);z-index:99999;background:#2a0d10;box-shadow:0 12px 40px rgba(0,0,0,.6);';
+        document.body.appendChild(box);
+      }
+      box.style.display = run ? 'none' : '';
+    };
+    place();
+    PTA._panelKeeper = setInterval(place, 500);
   } catch (e) {
     console.error('PTA: could not show the unsaved-data panel', e);
   }
+};
 
-  return key;
+/** What became of the answers, in the words of the closing screen. */
+PTA.closingText = function() {
+  if (PTA.savingIsOff()) return 'This link saves no answers, so nothing was recorded. You may close this window.';
+  if (PTA._onTheWay.size || PTA._failedTrials.length) return 'Your answers are being sent. Please wait a moment.';
+  if (PTA._notDownloaded.length) {
+    return (PTA._savedRows ? 'Some of your answers' : 'Your answers') +
+      ' could not be sent. Please download them from the red box before you close this window.';
+  }
+  if (PTA._downloadedRows) return 'Please send the file that you downloaded to whoever gave you the link. You may close this window.';
+  return (PTA._savedRows ? 'Your responses were recorded. ' : '') + 'You may close this window.';
+};
+
+/**
+ * The line of the closing screen, as HTML. It follows what happens: a save can end after the screen has opened.
+ * It used to say "recorded" whatever had happened.
+ * @returns {string}
+ */
+PTA.thankYouLine = function() {
+  if (PTA._failedTrials.length) PTA.flushFailedTrials();
+  clearInterval(PTA._closingKeeper);
+  PTA._closingKeeper = setInterval(function () {
+    const line = document.getElementById('pta-closing-line');
+    if (line) line.textContent = PTA.closingText();
+    else clearInterval(PTA._closingKeeper);
+  }, 500);
+  return '<span id="pta-closing-line">' + PTA.closingText() + '</span>';
 };
 
 /**

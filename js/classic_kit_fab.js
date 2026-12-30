@@ -194,7 +194,7 @@
       var m = document.createElement('div');
       m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:3000;display:flex;justify-content:center;align-items:center;';
       m.innerHTML = '<div style="background:rgba(17,24,39,.97);border:1px solid rgba(74,222,128,.5);border-radius:20px;padding:44px;max-width:460px;text-align:center;">' +
-        '<h2 style="color:#4ade80;">Thank You!</h2><p style="color:#c0c0c0;">Your responses were recorded. You may close this window.</p>' +
+        '<h2 style="color:#4ade80;">Thank You!</h2><p style="color:#c0c0c0;">' + PTA.thankYouLine() + '</p>' +
         '<button class="btn" onclick="this.closest(\'div\').parentElement.remove()">Close</button></div>';
       document.body.appendChild(m);
     },

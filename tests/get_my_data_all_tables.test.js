@@ -197,14 +197,28 @@ const many = n => Array.from({ length: n }, (_, i) => ({ participant_id: 'p' + (
       E.state.testResults = [{ trialNumber: 1, csId: 'a', csLabel: 'A', usValence: 'positive', rating: 5, rt: 900 }];
       const out = await PTA.saveAllResults('experiment_results', [{ participant_id: 'p', trial_number: 1 }]);
       PTA.saveToSupabase({ participant_id: 'p', trial_number: 2 });
+      await PTA.saveTrialResult('experiment_results', { participant_id: 'p', trial_number: 6 });
       PTA.logEvent('session_start', { page: 'index' });
       await E.saveResults();
       await new Promise(r => setTimeout(r, 400));
-      return { off: PTA.savingIsOff(), blocked: !!out.blocked, rescue: !!document.querySelector('.ptbx-unsaved, #ptbx-unsaved') };
+      // and where the database library could not be loaded at all
+      const real = PTA.supabase;
+      PTA.supabase = null;
+      const lost = await PTA.saveAllResults('experiment_results', [{ participant_id: 'p', trial_number: 3 }]);
+      PTA.saveToSupabase({ participant_id: 'p', trial_number: 4 });
+      PTA.flushFailedTrials();
+      PTA.rescueUnsavedResults([{ participant_id: 'p', trial_number: 5 }], {});
+      PTA.supabase = real;
+      const kept = Object.keys(localStorage).filter(k => /^ptbx_unsaved/.test(k)).length;
+      const panel = !!document.getElementById('pta-unsaved-panel');
+      Object.keys(localStorage).filter(k => /^ptbx_unsaved/.test(k)).forEach(k => localStorage.removeItem(k));
+      return { off: PTA.savingIsOff(), blocked: !!out.blocked, lost: lost.error, kept, panel };
     });
     const posts = p.asked.filter(a => /^POST/.test(a));
-    if (sends) ok('an ordinary address saves the answers (' + posts.length + ' requests)', !r.off && posts.length >= 4, p.asked.join(' | '));
+    if (sends) ok('an ordinary address saves the answers (' + posts.length + ' requests)', !r.off && posts.length >= 5, p.asked.join(' | '));
     else ok('with save=off nothing at all is sent', r.off && r.blocked && posts.length === 0, p.asked.join(' | '));
+    if (sends) ok('answers that cannot be sent are kept in the browser, and the page says so', r.kept > 0 && r.panel, JSON.stringify(r));
+    else ok('with save=off nothing is kept in the browser either, also without the database library', r.kept === 0 && !r.panel && /save=off/.test(r.lost), JSON.stringify(r));
     await p.close();
   }
 

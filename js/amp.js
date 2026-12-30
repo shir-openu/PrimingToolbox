@@ -2,6 +2,9 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before the closing screen knew whether the answers were saved, 2026-12-30
+ *   https://github.com/shir-openu/PrimingToolbox/blob/acbbb26/js/amp.js
+ *
  *   before the primes of each kind were dealt in a new order for every run, and the prime
  *   was shown for whole screen frames, measured and saved, 2026-12-28
  *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/amp.js
@@ -285,8 +288,7 @@ window.AMP = {
         <div style="font-size: 48px; margin-bottom: 20px;">&#10003;</div>
         <h2 style="color: #4ade80; margin-bottom: 15px;">Thank You!</h2>
         <p style="color: #c0c0c0; margin-bottom: 25px; font-size: 16px;">
-          Your responses have been recorded successfully.<br>
-          You may now close this window.
+          ${PTA.thankYouLine()}
         </p>
         <button onclick="this.closest('div').parentElement.remove()" style="background: linear-gradient(135deg, #4ade80, #22c55e); border: none; color: white; padding: 14px 35px; border-radius: 10px; cursor: pointer; font-size: 16px; font-weight: 600;">Close</button>
       </div>
@@ -1130,7 +1132,7 @@ window.AMP = {
           if (layout) layout.style.display = 'none';
 
           // Check for external ID requirement
-          if (this.requireExternalId) {
+          if (this.requireExternalId && !PTA.savingIsOff()) {              // nothing is saved, so nobody has to say who they are
             this.showExternalIdPrompt();
           } else {
             this.open();

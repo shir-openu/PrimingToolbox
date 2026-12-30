@@ -233,7 +233,7 @@ function ok(name, cond, extra) {
     const d = await p.evaluate(() => ({ seen: window.__seen.length, right: FalseMemory.state.lists.flatMap(l => FalseMemory.wordsOf(l)).join() === window.__seen.join(),
                                         lures: FalseMemory.data.lists.some(l => window.__seen.includes(l.missing)), body: document.getElementById('false-memory-results-body').textContent }));
     ok('false-memory: 72 words were on the screen in their order, and no missing word', d.seen === 72 && d.right && !d.lures, d.seen + ' ' + d.right);
-    ok('false-memory: the missing words that were believed are named', /You called these words shown: (\w+, ){5}\w+\. None of them was ever on the screen, and you were sure about 6 of them/.test(d.body), d.body.slice(-220));
+    ok('false-memory: the missing words that were believed are named', /You called these words shown: (\w+, ){5}\w+\. None of them was in the lists you read, and you were sure about 6 of them/.test(d.body), d.body.slice(-220));
     const s = after.saved.filter(x => x.target_type === 'missing word' && x.congruent);
     ok('false-memory: a believed missing word is saved as a wrong answer', s.length === 6 && s.every(x => x.correct === false && x.response === '4' && x.correct_response === 'not shown' && x.condition === 'list shown'));
     await p.close();

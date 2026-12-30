@@ -41,7 +41,7 @@ const setup = p => p.evaluate(() => ({
 }));
 
 // The whole run, pressed as a person would, with the pauses cut out
-const run = p => p.evaluate(async () => {
+const run = (p, wrong = 0) => p.evaluate(async wrong => {
   const S = Stroop, saved = [];
   S._after = f => setTimeout(f, 0);
   PTA.saveToSupabase = row => saved.push(row);
@@ -52,7 +52,8 @@ const run = p => p.evaluate(async () => {
       const t = S.state.trials[S.state.currentTrial];
       seen.push(document.getElementById('stroop-stimulus').textContent.trim());
       await new Promise(r => setTimeout(r, t.congruent ? 2 : 9));
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: S.data.colors[t.inkColor].keys[0], bubbles: true }));
+      const other = Object.keys(S.data.colors).find(c => c !== t.inkColor);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: S.data.colors[seen.length <= wrong ? other : t.inkColor].keys[0], bubbles: true }));
     }
     await new Promise(r => setTimeout(r, 1));
   }
@@ -72,7 +73,7 @@ const run = p => p.evaluate(async () => {
     cards: ['lang1-rt', 'lang2-rt', 'stroop-effect1', 'stroop-effect2'].map(shown),
     means: [mean(true), mean(false)], saved: count(saved, r => r.experiment_id)
   };
-});
+}, wrong);
 const even = (o, n) => Object.values(o).length === 4 && Object.values(o).every(v => v === n);
 
 function checkOneLanguage(r, code, name) {
@@ -103,12 +104,18 @@ function checkOneLanguage(r, code, name) {
     checkOneLanguage(r, 'en', 'English');
     ok('the four English words were shown', r.words.join() === 'BLUE,GREEN,RED,YELLOW', r.words.join());
     ok('the words say who was slower', /slower when the word named another color/.test(r.says), r.says);
+    ok('and that there were no mistakes', /No mistakes in 48 trials\.$/.test(r.says), r.says);
+    const q = await open(browser, INDEX + '?open=stroop&languages=en');
+    const w = await run(q, 11);
+    ok('eleven mistakes are counted, and are not in the averages', /11 mistakes in 48 trials\.$/.test(w.says) && w.values.join() === w.means.join(), w.says);
+    await q.close();
 
     await p.evaluate(() => { document.getElementById('language2').value = 'he'; document.getElementById('language2').onchange(); });
     const back = await setup(p), two = await run(p);
     ok('choosing a second language brings the comparison back',
        /Dominance/.test(back.title) && two.languages.en === 24 && two.languages.he === 24 && two.headline === 'Language Dominance' &&
        two.cards.join() === 'true,true,true,true' && two.names.join() === 'English,Hebrew', JSON.stringify([back.title, two.languages, two.headline, two.cards, two.names]));
+    ok('two languages: the mistakes are counted too', /No mistakes in 48 trials\.$/.test(two.says), two.says);
     ok('no script errors', p.errors.length === 0, p.errors.join(' | '));
     await p.close();
   }

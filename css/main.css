@@ -30,8 +30,11 @@ body {
   min-height: 100vh;
   position: relative;
   z-index: 1;
-  padding-bottom: 280px;
 }
+
+/* The timeline stays at the bottom of the window while the cards scroll, and gives way at the end of the page.
+   As a fixed strip it lay on top of the footer. */
+.layout ~ .timeline-container { position: sticky; }
 
 /* Sidebar */
 .sidebar {
@@ -172,6 +175,17 @@ h1 {
 
 @media (max-width: 900px) {
   .modules-layout { grid-template-columns: 1fr; }
+}
+
+/* A phone: the sidebar stands above the cards and not beside them, and the timeline is at the end of the page,
+   because it would cover half of the window. */
+@media (max-width: 760px) {
+  .layout { flex-direction: column; min-height: 0; }
+  .sidebar { width: auto; min-height: 0; padding: 14px 18px 0; border-right: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+  .sidebar-header { margin-bottom: 0; }
+  .sidebar h3 { margin: 10px 0 8px; }
+  .main { padding: 22px 18px; }
+  .layout ~ .timeline-container { position: static; padding: 10px 14px 16px; }
 }
 
 /* Module Card */

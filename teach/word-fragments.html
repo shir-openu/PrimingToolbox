@@ -96,10 +96,10 @@
   <script>
     (function () {
       var box = document.getElementById('class-link'), off = document.getElementById('save-off');
-      var plain = box.value, run = document.querySelector('.teach-run a.btn'), href = run.getAttribute('href');
+      var plain = box.value, runs = [].map.call(document.querySelectorAll('a[href*="?open="]'), function (a) { return [a, a.getAttribute('href')]; });
       function set() {
         box.value = plain + (off.checked ? '&save=off' : '');
-        run.setAttribute('href', href + (off.checked ? '&save=off' : ''));
+        runs.forEach(function (r) { r[0].setAttribute('href', r[1] + (off.checked ? '&save=off' : '')); });
       }
       off.addEventListener('change', set);
       set();                                     // a browser may bring back a ticked box
@@ -107,8 +107,8 @@
         var button = this;
         box.select();
         function done() { button.textContent = 'Copied'; setTimeout(function () { button.textContent = 'Copy'; }, 1500); }
-        if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(done, function () { document.execCommand('copy'); done(); });
-        else { document.execCommand('copy'); done(); }
+        function byHand() { box.select(); if (document.execCommand('copy')) done(); else button.textContent = 'Press Ctrl+C'; }
+        if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(done, byHand); else byHand();
       });
       document.getElementById('print-sheet').addEventListener('click', function () {
         document.body.classList.add('only-sheet');

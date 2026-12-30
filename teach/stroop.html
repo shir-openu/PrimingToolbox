@@ -67,7 +67,7 @@
     <details><summary>What did the experiment change, and what did it measure?</summary><p>It changed whether the word matches the ink. It measured the time to answer, and the mistakes.</p></details>
     <details><summary>Why are the two kinds of trials mixed, and not one kind after the other?</summary><p>Because people get faster with practice and slower when tired. If one kind came last, that would look like an effect of the word.</p></details>
     <details><summary>Some students were not slower. Is there no effect?</summary><p>The average of one person moves by chance. Look at how many students were slower, and at the class average.</p></details>
-    <details><summary>Would you leave out the result of a student who pressed keys without looking?</summary><p>Decide on the rule before you look at the numbers, for example "more than 10 mistakes".</p></details>
+    <details><summary>Would you leave out the result of a student who pressed keys without looking?</summary><p>Decide on the rule before you look at the numbers, for example "more than 10 mistakes". The results screen says how many there were.</p></details>
     <h2>Go further</h2>
     <p><b>Two languages.</b> Students who read two languages can <a href="../index.html?open=stroop&amp;languages=en,es" target="_blank" rel="noopener">run it in both</a> and compare. The link is in English and Spanish; the first screen offers six more.</p>
     <p><b>Words that only remind of a color.</b> In <a href="../index.html?edit=stroop" target="_blank" rel="noopener">the builder</a> choose "None" as the second language, write FIRE, GRASS, SKY and LEMON instead of the four color words, and press Preview. Klein (1964) found that such words disturb too, though less than color names.</p>
@@ -100,10 +100,10 @@
   <script>
     (function () {
       var box = document.getElementById('class-link'), off = document.getElementById('save-off');
-      var plain = box.value, run = document.querySelector('.teach-run a.btn'), href = run.getAttribute('href');
+      var plain = box.value, runs = [].map.call(document.querySelectorAll('a[href*="?open="]'), function (a) { return [a, a.getAttribute('href')]; });
       function set() {
         box.value = plain + (off.checked ? '&save=off' : '');
-        run.setAttribute('href', href + (off.checked ? '&save=off' : ''));
+        runs.forEach(function (r) { r[0].setAttribute('href', r[1] + (off.checked ? '&save=off' : '')); });
       }
       off.addEventListener('change', set);
       set();                                     // a browser may bring back a ticked box
@@ -111,8 +111,8 @@
         var button = this;
         box.select();
         function done() { button.textContent = 'Copied'; setTimeout(function () { button.textContent = 'Copy'; }, 1500); }
-        if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(done, function () { document.execCommand('copy'); done(); });
-        else { document.execCommand('copy'); done(); }
+        function byHand() { box.select(); if (document.execCommand('copy')) done(); else button.textContent = 'Press Ctrl+C'; }
+        if (navigator.clipboard) navigator.clipboard.writeText(box.value).then(done, byHand); else byHand();
       });
       document.getElementById('print-sheet').addEventListener('click', function () {
         document.body.classList.add('only-sheet');

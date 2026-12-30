@@ -198,7 +198,8 @@ window.DecisionFraming = PTK.classic({
         effectName: 'framing effect',
         small: 10,
         n: r.length,
-        note: 'The effect shows in groups, so compare the answers of the whole class. In the original study 72 percent chose the sure plan ' +
+        note: 'The effect shows in groups, so compare the answers of the whole class. In the original study every person read one problem in one wording, ' +
+              'as you read your first one: 72 percent chose the sure plan ' +
               'when it was described by the lives saved, and 22 percent when the same plan was described by the deaths.'
       }
     };

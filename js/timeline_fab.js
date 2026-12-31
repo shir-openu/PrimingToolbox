@@ -2,6 +2,9 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before the blocks got a dark ground and the names could be read, 2026-12-31
+ *   https://github.com/shir-openu/PrimingToolbox/blob/ec081d8/js/timeline_fab.js
+ *
  *   before phases() exposed the labels and colours, 2026-08-14
  *   https://github.com/shir-openu/PrimingToolbox/blob/7e3201a/js/timeline_fab.js
  *
@@ -151,7 +154,9 @@ const TimelinePlanner = (function () {
       seg.setAttribute('aria-valuemax', String(MAX_MS));
       seg.style.cssText =
         'position:absolute;top:' + SEG_TOP + 'px;height:' + SEG_HEIGHT + 'px;box-sizing:border-box;' +
-        'background:' + p.color + (p.box ? '38' : '20') + ';' +
+        // a dark ground under the tint: the name is written in the block's own
+        // colour, and on the violet card alone it could hardly be read
+        'background:linear-gradient(' + p.color + (p.box ? '22' : '12') + ',' + p.color + (p.box ? '22' : '12') + '),rgba(12,12,26,.90);' +
         'border:2px ' + (p.box ? 'solid' : 'dashed') + ' ' + p.color + ';' +
         'border-radius:7px;overflow:hidden;display:flex;flex-direction:column;' +
         'align-items:center;justify-content:center;line-height:1.15;outline:none;';
@@ -431,7 +436,7 @@ const TimelinePlanner = (function () {
     plan.forEach(p => {
       const wrap = document.createElement('label');
       wrap.title = p.tip;
-      wrap.style.cssText = 'display:flex;flex-direction:column;font-size:.65rem;gap:2px;font-weight:700;color:' + p.color + ';';
+      wrap.style.cssText = 'display:flex;flex-direction:column;font-size:.7rem;gap:2px;font-weight:700;color:#fff;';   // the square and the frame carry the colour
       wrap.innerHTML =
         '<span style="display:flex;align-items:center;gap:4px;">' +
         '<span style="width:10px;height:10px;border-radius:2px;background:' + p.color + ';display:inline-block;"></span>' +

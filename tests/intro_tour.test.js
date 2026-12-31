@@ -1,4 +1,5 @@
 // The introduction: Danit shows the front page to somebody who enters it.
+// PREVIOUS VERSION ON GITHUB: https://github.com/shir-openu/PrimingToolbox/blob/c779391/tests/intro_tour.test.js
 //
 // WHAT THIS GUARDS (2026-12-31). It must run from the first to the last second without an error, let nothing out (no answer,
 // no visit counted for the pages it opens, nothing in the memory of the browser), leave the page as it was, end at a click,
@@ -253,11 +254,19 @@ async function step(p, t, ms) {                              // the introduction
     await nap(2500);
     const first = await q.evaluate(() => { const s = PrimingIntro._state(); return [s.film.muted, s.film.currentTime > .3, !document.querySelector('.intro-loud').hidden]; });
     ok('a browser that wants a click first: she speaks without sound, and the button for her voice is there', first.every(Boolean), first.join());
+    const fits = async p => p.evaluate(() => ['.intro-loud', '.intro-name', '.intro-say'].map(x => document.querySelector(x).getBoundingClientRect()).every(r => r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth));
+    ok('the button and all her words are inside the window', await fits(q));
     await q.click('.intro-loud');
     await nap(500);
     const then = await q.evaluate(() => { const s = PrimingIntro._state(); return [!s.film.muted, s.film.currentTime < 1.2, document.querySelector('.intro-loud').hidden]; });
     ok('the button gives her voice, and she begins again', then.every(Boolean), then.join());
     await q.context.close();
+    for (const size of [[1536, 730], [1280, 600], [1920, 950]]) {
+      const low = await open(quiet, 'index.html?intro=1', size, { real: true });
+      await nap(2500);
+      ok('also in a window of ' + size.join(' x '), await low.evaluate(() => PrimingIntro._state().film.muted && PrimingIntro._state().time < 5) && await fits(low));
+      await low.context.close();
+    }
     const face = await open(quiet, 'index.html?intro=1', [1366, 700], { real: true });
     await nap(2500);
     const at = await face.evaluate(() => { const r = document.querySelector('.intro-figure').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, PrimingIntro._state().film.muted]; });

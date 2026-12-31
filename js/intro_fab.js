@@ -1,6 +1,9 @@
 /* The introduction: somebody enters the platform, and Danit shows it. Every button glows while she explains it, and she
  * goes for a moment into those that open something.
  *
+ * PREVIOUS VERSION ON GITHUB: https://github.com/shir-openu/PrimingToolbox/blob/c779391/js/intro_fab.js (the last line of her greeting was
+ *     cut off in a low window when the browser wanted a click before it gave her a voice)
+ *
  * NEW FILE, 2026-12-31. The idea, the glow, the purple pointer and the button "Replay intro" come from the Direction Field
  * (https://shir-openu.github.io/direction_field/), whose page shows itself in the same way.
  *
@@ -109,7 +112,7 @@
     film.setAttribute('aria-label', 'Danit, an AI guide');
 
     const I = running = { root, film, side, wins, pages: [], at: [innerWidth * .4, innerHeight * .7], raf: 0, time: 0 };
-    let W, H, column, area;
+    let W, H, column, area, more = 0;                        // more: the height of the button for her voice, while it is there
 
     function measure() {
       W = innerWidth; H = innerHeight;
@@ -528,7 +531,7 @@
       if (running !== I) return;
 
       // her place: large in the middle, then in the upper right corner; she never stands quite still
-      const big = 1 - ease(part(t, fly, fly + .95)), high = column * .94 + column * .5;
+      const big = 1 - ease(part(t, fly, fly + .95)), high = column * 1.44 + more;
       const S = Math.min(1.8, (H - 30) / high), s = mix(1, S, big);
       const left = big * (W - 10 - (W / 2 + column * S / 2)), down = big * ((H - high * S) / 2 - 6);
       side.style.transform = 'translate(' + -left + 'px,' + down + 'px) scale(' + s + ')';
@@ -596,12 +599,14 @@
     function hush() {                                        // most browsers let a page speak only after a click
       film.muted = true;
       loud.hidden = false;
+      more = loud.offsetHeight + 8;
       return film.play();
     }
     loud.addEventListener('click', e => {
       e.stopPropagation();
       film.muted = false;
       loud.hidden = true;
+      more = 0;
       if (I.time < said('t2').from - .5) { film.currentTime = 0; I.time = 0; zero = null; }     // nothing has happened yet: she begins again
       film.play().catch(() => { });
     });
@@ -662,7 +667,7 @@
         if (g.getImageData(0, 0, 1, 1).data[3] > 250) figure.classList.add('boxed');
       } catch (e) { }
     });
-    film.addEventListener('error', () => { if (running === I && alone === null) { figure.hidden = true; loud.hidden = true; alone = performance.now() - I.time * 1000; } });
+    film.addEventListener('error', () => { if (running === I && alone === null) { figure.hidden = true; loud.hidden = true; more = 0; alone = performance.now() - I.time * 1000; } });
     film.src = FILM;
     if (window.__introClock) { film.muted = true; film.pause(); }
     else film.play().catch(() => hush().catch(() => { }));

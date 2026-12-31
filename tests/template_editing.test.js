@@ -1,13 +1,11 @@
+// PREVIOUS VERSIONS ON GITHUB, newest first.
+// Before the full set of editors opened on index, 2026-12-30
+// https://github.com/shir-openu/PrimingToolbox/blob/16182f7/tests/template_editing.test.js
+//
 // Can a user change a template and adjust it into their own experiment?
 //
-// Shir asked exactly that on 2026-08-12, and the honest answer needed testing
-// rather than assuming. Two things were wrong. The Subliminal builder threw
-// "Cannot read properties of null" on index.html, because its overlay markup
-// only ever existed in an untracked standalone page - so one paradigm of
-// sixteen could not be edited at all. And the Stroop builder accepted every
-// edit but Preview ignored them: the stimulus mapping lived only inside
-// checkUrlConfig, so an experimenter who changed the colours, words or keys and
-// pressed Preview watched the DEFAULT experiment run with no warning.
+// Every catalog family has a mounted editor. The default Stroop editor also
+// transfers edited materials into the experiment used for preview.
 //
 // Run with:
 //   NODE_PATH=D:/Dropbox/Research/PRIMING_TOOLBOX/PRESENTATIONS/node_modules node tests/template_editing.test.js
@@ -28,23 +26,24 @@ const ALL = [
   ['affective', 'Affective'], ['social', 'Social'], ['negative', 'NegativePriming'],
   ['masked', 'MaskedLexical'], ['syntactic', 'SyntacticPriming'], ['repetition', 'RepetitionPriming'],
   ['goal', 'GoalPriming'], ['moral', 'MoralPriming'], ['money', 'MoneyPriming'],
-  ['advertising', 'AdvertisingPriming']
+  ['advertising', 'AdvertisingPriming'], ['false-memory', 'FalseMemory'], ['framing', 'DecisionFraming'],
+  ['levels-of-processing', 'LevelsOfProcessing'], ['serial-position', 'SerialPosition'], ['anchoring', 'Anchoring']
 ];
 
-(async () => {
-  const browser = await puppeteer.launch({
-    executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-    headless: 'new',
-    args: ['--allow-file-access-from-files', '--disable-background-timer-throttling',
-           '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows']
-  });
+async function offlinePage(browser) {
+  const page = await browser.newPage();
+  await page.setRequestInterception(true);
+  page.on('request', r => r.url().startsWith('file:') && r.method() === 'GET' ? r.continue() : r.abort());
+  await page.evaluateOnNewDocument(() => { window.__PTBX_NO_TELEMETRY = true; });
+  return page;
+}
 
+async function checkEditors(browser) {
   console.log('\n[every paradigm opens a builder without throwing]');
   for (const [key, global] of ALL) {
-    const page = await browser.newPage();
-    await page.setCacheEnabled(false);
-    await page.goto(INDEX, { waitUntil: 'networkidle2' });
-    const r = await page.evaluate((g) => {
+    const page = await offlinePage(browser);
+    await page.goto(INDEX, { waitUntil: 'load' });
+    const r = await page.evaluate(g => {
       const m = window[g];
       if (!m) return { noModule: true };
       if (typeof m.openBuilder !== 'function') return { noBuilder: true };
@@ -52,22 +51,22 @@ const ALL = [
       window.alert = function () {};
       let threw = null;
       try { m.openBuilder(); } catch (e) { threw = e.message; }
-      const fields = Array.from(document.querySelectorAll('input,select,textarea'))
-        .filter(el => el.offsetParent !== null).length;
-      return { threw: threw, fields: fields };
+      const root = document.querySelector('.template-builder-overlay.active, .ptk-builder-overlay');
+      const fields = root ? root.querySelectorAll('input,select,textarea').length : 0;
+      return { threw, fields };
     }, global);
 
     ok(key + ': the module exists', !r.noModule);
     ok(key + ': it has a Template Builder', !r.noBuilder);
     ok(key + ': opening it does not throw', !r.threw, r.threw || '');
+    ok(key + ': its editor contains input fields', r.fields > 0, String(r.fields));
     await page.close();
   }
 
   console.log('\n[a Stroop edit reaches the Preview, not just the link]');
   {
-    const page = await browser.newPage();
-    await page.setCacheEnabled(false);
-    await page.goto(INDEX, { waitUntil: 'networkidle2' });
+    const page = await offlinePage(browser);
+    await page.goto(INDEX, { waitUntil: 'load' });
     const r = await page.evaluate(() => {
       const S = window.Stroop;
       // edit the template the way the builder table does
@@ -98,69 +97,58 @@ const ALL = [
     await page.close();
   }
 
-  console.log('\n[the Subliminal builder says what is wrong instead of dying]');
-  {
-    const page = await browser.newPage();
-    await page.setCacheEnabled(false);
-    const errs = [];
-    page.on('pageerror', e => errs.push(e.message));
-    await page.goto(INDEX, { waitUntil: 'networkidle2' });
-    const r = await page.evaluate(() => {
-      let alerted = null;
-      window.alert = function (m) { alerted = m; };
-      let messaged = null;
-      if (window.PTA) {
-        const real = PTA.showMessage;
-        PTA.showMessage = function (m) { messaged = m; if (real) try { real.apply(PTA, arguments); } catch (e) {} };
-      }
-      let threw = null;
-      try { window.Subliminal.openBuilder(); } catch (e) { threw = e.message; }
-      return { threw: threw, told: messaged || alerted };
-    });
-    ok('it does not throw', !r.threw, r.threw || '');
-    ok('it tells the user why', !!r.told && /not available/i.test(r.told), String(r.told).slice(0, 90));
-    ok('it points somewhere useful', !!r.told && /from-scratch|default/i.test(r.told), String(r.told).slice(0, 120));
-    ok('no page error', errs.length === 0, errs.join(' | '));
-    await page.close();
-  }
-
   console.log('\n[?edit= links straight to a builder]');
   {
     // Shir asked for links she could follow to see where a user changes a
     // template. There were none: a builder took three clicks through the
     // chooser and had no URL. index.html?edit=<type> now opens one directly.
-    for (const key of ['stroop', 'semantic', 'amp', 'number-priming', 'goal', 'masked']) {
-      const page = await browser.newPage();
-      await page.setCacheEnabled(false);
+    for (const key of ['stroop', 'semantic', 'subliminal', 'amp', 'number-priming', 'goal', 'masked']) {
+      const page = await offlinePage(browser);
       const errs = [];
       page.on('pageerror', e => errs.push(e.message));
       await page.evaluateOnNewDocument(() => { window.alert = function () {}; });
-      await page.goto(INDEX + '?edit=' + key, { waitUntil: 'networkidle2' });
-      await new Promise(r => setTimeout(r, 800));
+      await page.goto(INDEX + '?edit=' + key, { waitUntil: 'load' });
       const r = await page.evaluate(() => ({
-        fields: Array.from(document.querySelectorAll('input,select,textarea'))
-          .filter(e => e.offsetParent !== null).length,
+        fields: document.querySelector('.template-builder-overlay.active, .ptk-builder-overlay')?.querySelectorAll('input,select,textarea').length || 0,
         sel: (document.getElementById('experimentSelect') || {}).value
       }));
-      ok('?edit=' + key + ' opens an editable builder', r.fields >= 10 && r.sel === key,
+      ok('?edit=' + key + ' opens an editable builder', r.fields > 0 && r.sel === key,
          'fields=' + r.fields + ' selected=' + r.sel);
+      if (key === 'amp') {
+        const carriesIdSetting = await page.evaluate(() => {
+          document.getElementById('amp-require-external-id').checked = true;
+          document.querySelector('#amp-builder-overlay .btn-preview').click();
+          return AMP.state.openedFromBuilder && AMP.requireExternalId;
+        });
+        ok('AMP Preview carries its recruitment ID setting', carriesIdSetting);
+      }
       ok('?edit=' + key + ': no page error', errs.length === 0, errs.join(' | '));
       await page.close();
     }
 
-    const page = await browser.newPage();
-    await page.setCacheEnabled(false);
+    const page = await offlinePage(browser);
     const errs = [];
     page.on('pageerror', e => errs.push(e.message));
-    await page.goto(INDEX + '?edit=not-a-real-experiment', { waitUntil: 'networkidle2' });
+    await page.goto(INDEX + '?edit=not-a-real-experiment', { waitUntil: 'load' });
     await new Promise(r => setTimeout(r, 600));
     const opened = await page.evaluate(() => !!document.querySelector('[id^="ptk-builder"]'));
     ok('an unknown ?edit= type opens nothing', opened === false);
     ok('unknown type: no page error', errs.length === 0, errs.join(' | '));
     await page.close();
   }
+}
 
-  await browser.close();
+(async () => {
+  const browser = await puppeteer.launch({
+    executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    headless: 'new',
+    args: ['--disable-background-networking','--no-proxy-server','--host-resolver-rules=MAP * ~NOTFOUND','--allow-file-access-from-files', '--disable-background-timer-throttling',
+           '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows']
+  });
+
+  try {
+    await checkEditors(browser);
+  } finally { await browser.close(); }
   console.log('\n' + pass + ' passed, ' + fail + ' failed');
   process.exit(fail ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

@@ -2,6 +2,9 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before the index builder applied its timings, materials and awareness option to preview and participant links, 2026-12-30
+ *   https://github.com/shir-openu/PrimingToolbox/blob/16182f7/js/subliminal.js
+ *
  *   before the closing screen knew whether the answers were saved, 2026-12-30
  *   https://github.com/shir-openu/PrimingToolbox/blob/acbbb26/js/subliminal.js
  *
@@ -86,7 +89,7 @@ window.Subliminal = {
     },
     characteristics: {
       association: 'Prime and target share meaning, exactly as in the visible version of this task.',
-      secondariness: 'The strongest case on the platform: the prime is not merely ignored, it cannot be reported. The awareness check at the end is there to test that claim rather than assume it.',
+      secondariness: 'The strongest case on the platform: the prime is not merely ignored, it cannot be reported. The awareness checks that the Template Builder adds are there to test that claim rather than assume it.',
       modulation: 'A related prime speeds the lexical decision even though the prime is never consciously seen.'
     },
     boundaryNote: 'If the awareness check shows the primes were visible after all, the run is still a valid priming experiment. It is simply no longer a subliminal one.'
@@ -193,6 +196,8 @@ window.Subliminal = {
   init: function() {
     if (this._initDone) return;          // was unguarded: every call bound another keydown listener
     this._initDone = true;
+    this.demoStimuli = this.builderStimuli.map(row => ({...row}));
+    this.demoNonwords = this.builderNonwords.slice();
 
     // Set up keyboard listener
     document.addEventListener('keydown', this.handleKeydown.bind(this));
@@ -368,6 +373,10 @@ window.Subliminal = {
    * Shows setup screen and initializes response keys display.
    */
   open: function() {
+    if (!this.state.openedFromBuilder && !this.isParticipantMode) {
+      Object.assign(this.timing, this.timingFromConfig());
+      this.awarenessCheck = undefined;
+    }
     document.getElementById('subliminal-overlay').classList.add('active');
     document.getElementById('subliminal-setup').style.display = 'block';
     document.getElementById('subliminal-trial').classList.remove('active');
@@ -480,13 +489,13 @@ window.Subliminal = {
    * Creates related, unrelated, and nonword trials with optional awareness checks.
    * @returns {Array<Object>} Shuffled array of trial objects
    */
-  generateTrials: function() {
+  generateTrials: function(stimuli = this.builderStimuli, nonwords = this.builderNonwords) {
     const trials = [];
     const repetitions = parseInt(document.getElementById('subliminal-reps')?.value) || 2;
 
     // Use default word pairs or builder-customized pairs
-    const wordPairs = this.builderStimuli.length > 0
-      ? this.createPairsFromBuilder()
+    const wordPairs = stimuli.length > 0
+      ? this.createPairsFromBuilder(stimuli, nonwords)
       : this.data.wordPairs;
 
     // Generate trials with repetitions
@@ -503,7 +512,7 @@ window.Subliminal = {
     }
 
     // Add awareness check trials if enabled
-    if (document.getElementById('subliminal-awareness-check')?.checked) {
+    if (this.awarenessCheck ?? document.getElementById('subliminal-awareness-check')?.checked) {
       const awarenessCount = Math.floor(trials.length * 0.1) || 2; // 10% awareness trials
       for (let i = 0; i < awarenessCount; i++) {
         const randomPair = wordPairs[Math.floor(Math.random() * wordPairs.length)];
@@ -527,18 +536,44 @@ window.Subliminal = {
     return trials;
   },
 
+  groupByPrime: function(stimuli) {
+    const groups = new Map();
+    for (const row of stimuli) {
+      const prime = row.prime.trim().toUpperCase();
+      if (!groups.has(prime)) groups.set(prime, []);
+      groups.get(prime).push(row);
+    }
+    return groups;
+  },
+
+  materialProblem: function(stimuli, nonwords) {
+    const filled = value => typeof value === 'string' && value.trim().length > 0;
+    if (!Array.isArray(stimuli) || stimuli.length < 2 || stimuli.some(r => !r || !filled(r.prime) || !filled(r.target))) {
+      return 'Enter at least two complete prime and target pairs.';
+    }
+    const targets = new Set(stimuli.map(row => row.target.trim().toUpperCase()));
+    if (targets.size !== stimuli.length) return 'Use each word target in just one related pair.';
+    for (const group of this.groupByPrime(stimuli).values()) {
+      if (group.length * 2 > stimuli.length) return 'Use a prime in at most half the pairs so every target can have an unrelated prime.';
+    }
+    if (!Array.isArray(nonwords) || !nonwords.length || nonwords.some(n => !filled(n))) {
+      return 'Enter at least one nonword and fill or remove any empty nonword rows.';
+    }
+    if (nonwords.some(n => targets.has(n.trim().toUpperCase()))) return 'Use different strings for word targets and nonwords.';
+    return '';
+  },
+
   /**
    * Create stimulus pairs from Template Builder configuration.
    * Generates related, unrelated, and nonword pairs from builder stimuli.
    * @returns {Array<Object>} Array of prime-target pair objects
    */
-  createPairsFromBuilder: function() {
+  createPairsFromBuilder: function(stimuli = this.builderStimuli, nonwords = this.builderNonwords) {
     const pairs = [];
-    const primes = this.builderStimuli.map(s => s.prime);
-    const targets = this.builderStimuli.map(s => s.target);
+    const primes = stimuli.map(s => s.prime);
 
     // Related pairs
-    this.builderStimuli.forEach(stim => {
+    stimuli.forEach(stim => {
       pairs.push({
         prime: stim.prime,
         target: stim.target,
@@ -571,35 +606,21 @@ window.Subliminal = {
     // more accurately, so the control trials were easier than the related ones
     // for a reason that has nothing to do with priming.
     //
-    // Now: a random order of the pairs, and every prime takes the target of the
-    // NEXT pair in that order. Each target is used exactly once, a prime can
-    // never get its own (with two pairs or more), and each of the other targets
-    // is equally likely for it.
-    const order = PTA.shuffleArray(this.builderStimuli.map((stim, i) => i));
-    const unrelatedTarget = [];
-    order.forEach((index, k) => {
-      unrelatedTarget[index] = targets[order[(k + 1) % order.length]];
-    });
-    primes.forEach((prime, i) => {
-      pairs.push({
-        prime: prime,
-        target: unrelatedTarget[i],
-        relation: 'unrelated',
-        targetType: 'word'
-      });
+    //
+    // Shuffle the rows, group identical primes, then rotate targets by the largest
+    // group size. Each target occurs once. With distinct primes this is the original
+    // one-position rotation; with repeated primes nobody draws a target from their own group.
+    const groups = this.groupByPrime(PTA.shuffleArray(stimuli));
+    const ordered = Array.from(groups.values()).flat();
+    const shift = Math.max(...Array.from(groups.values(), group => group.length));
+    ordered.forEach((stim, i) => {
+      pairs.push({ prime: stim.prime, target: ordered[(i + shift) % ordered.length].target,
+        relation: 'unrelated', targetType: 'word' });
     });
 
-    // Nonword targets
-    if (this.builderNonwords.length > 0) {
-      primes.forEach((prime, i) => {
-        pairs.push({
-          prime: prime,
-          target: this.builderNonwords[i % this.builderNonwords.length],
-          relation: 'nonword',
-          targetType: 'nonword'
-        });
-      });
-    }
+    nonwords.forEach((target, i) => {
+      pairs.push({ prime: primes[i % primes.length], target, relation: 'nonword', targetType: 'nonword' });
+    });
 
     return pairs;
   },
@@ -628,12 +649,15 @@ window.Subliminal = {
       const v = parseInt(el.value, 10);
       if (Number.isFinite(v) && v >= 0) this.timing[prop] = v;
     };
-    readInto('subliminal-prime-duration', 'prime');
-    readInto('subliminal-forward-mask', 'forwardMask');
-    readInto('subliminal-backward-mask', 'backwardMask');
-    readInto('subliminal-fixation', 'fixation');
-
-    this.state.trials = this.generateTrials();
+    if (this.isParticipantMode || this.state.openedFromBuilder) {
+      this.state.trials = this.generateTrials();
+    } else {
+      readInto('subliminal-prime-duration', 'prime');
+      readInto('subliminal-forward-mask', 'forwardMask');
+      readInto('subliminal-backward-mask', 'backwardMask');
+      readInto('subliminal-fixation', 'fixation');
+      this.state.trials = this.generateTrials(this.demoStimuli, this.demoNonwords);
+    }
     this.state.currentTrial = 0;
     this.state.results = [];
     this.state.awarenessTrials = [];
@@ -840,11 +864,14 @@ window.Subliminal = {
     if (this.state.currentTrialIsAwareness) {
       // Awareness trial response
       const sawWord = key === 'y';
+      const shown = this.primeOnScreen(trial);              // "not seen" says nothing about a word that was never painted
       this.state.awarenessTrials.push({
         trialNumber: this.state.currentTrial + 1,
         prime: trial.prime,
         sawWord: sawWord,
-        rt: rt
+        rt: rt,
+        primeActualMs: shown.ms,
+        primeFramesShown: shown.frames
       });
 
       this.state.awaitingResponse = false;
@@ -1081,7 +1108,7 @@ window.Subliminal = {
     const experimentId = 'subliminal_' + Date.now().toString(36);
     const participantId = 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).substr(2, 9);
 
-    const dataToSave = this.state.results.map((r, i) => ({
+    const dataToSave = this.allAnswers().map(r => ({
       experiment_type: 'subliminal_priming',
       experiment_id: experimentId,
       participant_id: participantId,
@@ -1133,14 +1160,14 @@ window.Subliminal = {
     }
 
     const headers = ['Trial', 'Prime', 'Target', 'Relation', 'TargetType', 'Response', 'Correct', 'RT (ms)'];
-    const rows = this.state.results.map(r => [
+    const rows = this.allAnswers().map(r => [
       r.trialNumber,
       r.prime,
       r.target,
       r.relation,
       r.targetType,
       r.response,
-      r.correct ? 'Yes' : 'No',
+      r.correct == null ? '' : r.correct ? 'Yes' : 'No',
       Math.round(r.rt)
     ]);
 
@@ -1171,14 +1198,14 @@ window.Subliminal = {
 
     const rawData = [
       ['Trial', 'Prime', 'Target', 'Relation', 'TargetType', 'Response', 'Correct', 'RT (ms)'],
-      ...this.state.results.map(r => [
+      ...this.allAnswers().map(r => [
         r.trialNumber,
         r.prime,
         r.target,
         r.relation,
         r.targetType,
         r.response,
-        r.correct ? 'Yes' : 'No',
+        r.correct == null ? '' : r.correct ? 'Yes' : 'No',
         Math.round(r.rt)
       ])
     ];
@@ -1187,6 +1214,19 @@ window.Subliminal = {
     const ws = XLSX.utils.aoa_to_sheet(rawData);
     XLSX.utils.book_append_sheet(wb, ws, 'Results');
     XLSX.writeFile(wb, `subliminal_results_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  },
+
+  /**
+   * Every answer of the run in the order it was given. The answers of the awareness checks were on the results
+   * screen only: an experimenter whose link asked for them never received them. Their rows say "awareness".
+   */
+  allAnswers: function() {
+    const checks = this.state.awarenessTrials.map(a => ({
+      trialNumber: a.trialNumber, prime: a.prime, target: '', relation: 'awareness', targetType: 'awareness',
+      response: a.sawWord ? 'yes' : 'no', correct: null, rt: a.rt,
+      primeActualMs: a.primeActualMs, primeFramesShown: a.primeFramesShown
+    }));
+    return this.state.results.concat(checks).sort((a, b) => a.trialNumber - b.trialNumber);
   },
 
   /** @type {number} Current index for cycling preview display */
@@ -1199,29 +1239,11 @@ window.Subliminal = {
    * Renders stimulus tables and starts preview cycle.
    */
   openBuilder: function() {
-    // #subliminal-builder-overlay exists only in the standalone subliminal.html,
-    // which is an untracked local file and not part of the site. On index.html
-    // this line threw "Cannot read properties of null" and the Template Builder
-    // chooser died silently on the 'subliminal' option - the one paradigm of
-    // sixteen whose template could not be edited at all. Guarding rather than
-    // failing silently: say what is missing, so it is a bug report and not a
-    // dead button.
     const overlay = document.getElementById('subliminal-builder-overlay');
-    if (!overlay) {
-      console.error('Subliminal: #subliminal-builder-overlay is not on this page - ' +
-        'the Template Builder markup was never added to index.html.');
-      if (window.PTA && PTA.showMessage) {
-        PTA.showMessage('The Subliminal Template Builder is not available on this page yet. ' +
-          'You can still run the experiment with its default stimuli, or build a masked ' +
-          'design from scratch at build/from-scratch.html.', 'error');
-      } else {
-        alert('The Subliminal Template Builder is not available on this page yet.');
-      }
-      return;
-    }
     overlay.classList.add('active');
     this.renderStimulusTable();
     this.renderNonwordsTable();
+    this.stopPreviewCycle();
     this.startPreviewCycle();
     this.updateTimingPreview();
   },
@@ -1234,11 +1256,21 @@ window.Subliminal = {
     this.stopPreviewCycle();
   },
 
+  toggleBuilderSection: function(button) {
+    const expanded = button.parentElement.classList.toggle('expanded');
+    button.setAttribute('aria-expanded', String(expanded));
+    document.getElementById(button.getAttribute('aria-controls')).inert = !expanded;
+  },
+
   /**
    * Preview experiment from builder with current settings.
    * Sets flag to return to builder after preview.
    */
   previewFromBuilder: function() {
+    const problem = this.materialProblem(this.builderStimuli, this.builderNonwords);
+    if (problem) { alert(problem); return; }
+    Object.assign(this.timing, this.readBuilderTiming());
+    this.awarenessCheck = document.getElementById('builder-awareness-check').checked;
     this.state.openedFromBuilder = true;
     this.closeBuilder();
     this.open();
@@ -1262,6 +1294,7 @@ window.Subliminal = {
   renderStimulusTable: function() {
     const tbody = document.getElementById('subliminal-stimulus-table-body');
     if (!tbody) return;
+    this.describeMaterials();
 
     tbody.innerHTML = '';
 
@@ -1288,12 +1321,23 @@ window.Subliminal = {
     });
   },
 
+  /** How many trials the materials make. Ten words to one nonword would teach people to press "word" without reading. */
+  describeMaterials: function() {
+    const line = document.getElementById('subliminal-materials-line');
+    if (!line) return;
+    const reps = parseInt(document.getElementById('subliminal-reps')?.value) || 2;
+    const words = this.builderStimuli.length * 2 * reps, nonwords = this.builderNonwords.length * reps;
+    line.textContent = 'This makes ' + (words + nonwords) + ' trials: ' + words + ' end with a word and ' + nonwords + ' with a nonword.' +
+      (nonwords * 4 < words + nonwords ? ' Add nonwords: with so few of them people can press "word" without reading.' : '');
+  },
+
   /**
    * Render nonwords list in builder for lexical decision task.
    */
   renderNonwordsTable: function() {
     const container = document.getElementById('subliminal-nonwords-list');
     if (!container) return;
+    this.describeMaterials();
 
     container.innerHTML = this.builderNonwords.map((nw, i) => `
       <div class="nonword-item" style="display: flex; gap: 10px; margin-bottom: 8px;">
@@ -1374,14 +1418,34 @@ window.Subliminal = {
     this.renderNonwordsTable();
   },
 
+  timingFromConfig: function(timing = {}) {
+    const duration = (key, min, max, fallback) => {
+      const n = timing?.[key];
+      return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
+    };
+    return {
+      prime: duration('prime', 17, 67, 33),
+      forwardMask: duration('forwardMask', 100, 1000, 500),
+      backwardMask: duration('backwardMask', 50, 500, 100),
+      fixation: duration('fixation', 0, 10000, 500)
+    };
+  },
+
+  readBuilderTiming: function() {
+    return this.timingFromConfig({
+      prime: document.getElementById('builder-prime-duration').valueAsNumber,
+      forwardMask: document.getElementById('builder-forward-mask').valueAsNumber,
+      backwardMask: document.getElementById('builder-backward-mask').valueAsNumber,
+      fixation: this.timing.fixation
+    });
+  },
+
   /**
    * Update timing preview display in builder.
    * Shows sequence: Forward Mask → Prime → Backward Mask → Target.
    */
   updateTimingPreview: function() {
-    const primeDuration = parseInt(document.getElementById('builder-prime-duration')?.value) || 33;
-    const forwardMask = parseInt(document.getElementById('builder-forward-mask')?.value) || 500;
-    const backwardMask = parseInt(document.getElementById('builder-backward-mask')?.value) || 100;
+    const { prime: primeDuration, forwardMask, backwardMask } = this.readBuilderTiming();
 
     const previewEl = document.getElementById('timing-preview-text');
     if (previewEl) {
@@ -1391,11 +1455,6 @@ window.Subliminal = {
         Backward Mask: ${backwardMask}ms &rarr; Target
       `;
     }
-
-    // Update main timing settings
-    this.timing.prime = primeDuration;
-    this.timing.forwardMask = forwardMask;
-    this.timing.backwardMask = backwardMask;
   },
 
   /**
@@ -1443,8 +1502,8 @@ window.Subliminal = {
    * Updates status indicator in builder UI.
    * @async
    */
-  testConnection: async function() {
-    const statusEl = document.getElementById('subliminal-connection-status');
+  testConnection: async function(statusId = 'subliminal-connection-status') {
+    const statusEl = document.getElementById(statusId);
     const statusText = statusEl?.querySelector('.status-text');
 
     // Was: report "Connected" whenever PTA.supabase was truthy. That object
@@ -1479,18 +1538,16 @@ window.Subliminal = {
       return;
     }
 
+    const problem = this.materialProblem(this.builderStimuli, this.builderNonwords);
+    if (problem) { alert(problem); return; }
+
     const config = {
       template: 'subliminal-priming',
       experimenterEmail: email,
       userExperimentId: expId,
       stimuli: this.builderStimuli,
       nonwords: this.builderNonwords,
-      timing: {
-        prime: this.timing.prime,
-        forwardMask: this.timing.forwardMask,
-        backwardMask: this.timing.backwardMask,
-        fixation: this.timing.fixation
-      },
+      timing: this.readBuilderTiming(),
       awarenessCheck: document.getElementById('builder-awareness-check')?.checked || false
     };
 
@@ -1554,25 +1611,18 @@ window.Subliminal = {
       try {
         const config = JSON.parse(decodeURIComponent(escape(atob(expConfig))));
         if (config.template === 'subliminal-priming') {
+          const stimuli = config.stimuli === undefined ? this.builderStimuli : config.stimuli;
+          const nonwords = config.nonwords === undefined ? this.builderNonwords : config.nonwords;
+          const problem = this.materialProblem(stimuli, nonwords);
+          if (problem) { alert(problem); return true; }
           this.isParticipantMode = true;
           this.experimenterEmail = config.experimenterEmail || '';
           this.userExperimentId = config.userExperimentId || '';
 
-          // Apply custom stimuli
-          if (config.stimuli && config.stimuli.length > 0) {
-            this.builderStimuli = config.stimuli;
-          }
-          if (config.nonwords && config.nonwords.length > 0) {
-            this.builderNonwords = config.nonwords;
-          }
-
-          // Apply timing settings
-          if (config.timing) {
-            this.timing.prime = config.timing.prime || 33;
-            this.timing.forwardMask = config.timing.forwardMask || 500;
-            this.timing.backwardMask = config.timing.backwardMask || 100;
-            this.timing.fixation = config.timing.fixation || 500;
-          }
+          this.builderStimuli = stimuli;
+          this.builderNonwords = nonwords;
+          Object.assign(this.timing, this.timingFromConfig(config.timing));
+          this.awarenessCheck = typeof config.awarenessCheck === 'boolean' ? config.awarenessCheck : undefined;
 
           // Hide main layout for participants
           const layout = document.querySelector('.layout');

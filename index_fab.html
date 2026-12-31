@@ -1,5 +1,9 @@
 <!DOCTYPE html>
 <!--
+  PREVIOUS VERSION ON GITHUB (before the Subliminal builder was on the page and the Stroop builder kept its settings, 2026-12-31):
+      https://github.com/shir-openu/PrimingToolbox/blob/16182f7/index.html
+-->
+<!--
   PREVIOUS VERSION ON GITHUB (before the form "What should we improve?", 2026-12-30):
       https://github.com/shir-openu/PrimingToolbox/blob/43304b0/index.html
 -->
@@ -1013,7 +1017,7 @@
 
               <div class="param-group">
                 <label for="builder-fixation">Fixation Duration (ms)</label>
-                <input type="number" id="builder-fixation" value="500" min="200" max="2000" step="100">
+                <input type="number" id="builder-fixation" onchange="Stroop.readFixation()" value="500" min="200" max="2000" step="100">
                 <div class="param-hint">How long the + symbol appears before each trial</div>
               </div>
 
@@ -1028,7 +1032,7 @@
 
               <div class="param-group">
                 <label for="builder-title">Experiment Title</label>
-                <input type="text" id="builder-title" value="Stroop Language Dominance Test" placeholder="Enter a title...">
+                <input type="text" id="builder-title" maxlength="120" value="Stroop Language Dominance Test" placeholder="Enter a title...">
                 <div class="param-hint">This title will be shown to participants</div>
               </div>
             </div>
@@ -2613,6 +2617,127 @@
         <button class="btn-generate" onclick="NumberPriming.generateLink()">Generate Shareable Link</button>
       </div>
 
+    </div>
+  </div>
+
+  <!-- Subliminal Priming Template Builder -->
+  <div class="template-builder-overlay" id="subliminal-builder-overlay">
+    <div class="template-builder">
+      <div class="builder-header">
+        <h1>Subliminal Priming - Template Builder</h1>
+        <button class="builder-close" aria-label="Close" onclick="Subliminal.closeBuilder()">&times;</button>
+      </div>
+      <div class="collapsible-section expanded" id="subliminal-section-identity">
+        <button type="button" class="collapsible-header" aria-expanded="true" aria-controls="subliminal-section-identity-content"
+                onclick="Subliminal.toggleBuilderSection(this)">
+          <span class="collapsible-step">1</span>
+          <span><span class="collapsible-title" style="display:block">Your Experiment Identity</span>
+            <span class="collapsible-subtitle">Email and Experiment ID for data access</span></span>
+          <span class="collapsible-status"></span>
+          <span class="collapsible-arrow" aria-hidden="true">&#9660;</span>
+        </button>
+        <div class="collapsible-content" id="subliminal-section-identity-content">
+          <div class="collapsible-inner">
+            <div class="params-grid">
+              <div class="param-group">
+                <label for="subliminalExperimenterEmail">Your Email</label>
+                <input type="email" style="width:100%;padding:12px;border-radius:10px;border:1px solid #58607a;background:#111827;color:#fff" id="subliminalExperimenterEmail" placeholder="researcher@university.edu">
+              </div>
+              <div class="param-group">
+                <label for="subliminalExperimentId">Experiment ID</label>
+                <div style="display:flex; gap:10px">
+                  <input type="text" id="subliminalExperimentId" placeholder="my_subliminal_exp_1" style="min-width:0; flex:1">
+                  <button type="button" class="btn-add-stimulus" onclick="Subliminal.generateExperimentId()">Generate ID</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="collapsible-section expanded" id="subliminal-section-timing">
+        <button type="button" class="collapsible-header" aria-expanded="true" aria-controls="subliminal-section-timing-content"
+                onclick="Subliminal.toggleBuilderSection(this)">
+          <span class="collapsible-step">2</span>
+          <span><span class="collapsible-title" style="display:block">Timing Configuration</span>
+            <span class="collapsible-subtitle">Prime duration, masks and awareness checks</span></span>
+          <span class="collapsible-status"></span>
+          <span class="collapsible-arrow" aria-hidden="true">&#9660;</span>
+        </button>
+        <div class="collapsible-content" id="subliminal-section-timing-content">
+          <div class="collapsible-inner">
+            <div class="params-grid">
+              <div class="param-group">
+                <label for="builder-prime-duration">Prime Duration: <span id="prime-duration-value">33ms</span></label>
+                <input type="range" id="builder-prime-duration" min="17" max="67" step="1" value="33" oninput="document.getElementById('prime-duration-value').textContent = this.value + 'ms'; Subliminal.updateTimingPreview();">
+                <div class="param-hint">33 ms is two screen frames at 60 frames per second.</div>
+              </div>
+              <div class="param-group">
+                <label for="builder-forward-mask">Forward Mask Duration: <span id="forward-mask-value">500ms</span></label>
+                <input type="range" id="builder-forward-mask" min="100" max="1000" step="50" value="500" oninput="document.getElementById('forward-mask-value').textContent = this.value + 'ms'; Subliminal.updateTimingPreview();">
+              </div>
+              <div class="param-group">
+                <label for="builder-backward-mask">Backward Mask Duration: <span id="backward-mask-value">100ms</span></label>
+                <input type="range" id="builder-backward-mask" min="50" max="500" step="25" value="100" oninput="document.getElementById('backward-mask-value').textContent = this.value + 'ms'; Subliminal.updateTimingPreview();">
+              </div>
+            </div>
+            <p id="timing-preview-text" class="param-hint"></p>
+            <p>#### &rarr; <strong id="preview-prime">DOCTOR</strong> &rarr; #### &rarr; <strong id="preview-target">NURSE</strong></p>
+            <label><input type="checkbox" id="builder-awareness-check" checked> Include awareness checks</label>
+            <div class="param-hint">Each extra check shows a prime and asks whether a word was seen before the symbols (Yes/No). The answers are saved as rows with the relation "awareness".</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="collapsible-section" id="subliminal-section-stimuli">
+        <button type="button" class="collapsible-header" aria-expanded="false" aria-controls="subliminal-section-stimuli-content"
+                onclick="Subliminal.toggleBuilderSection(this)">
+          <span class="collapsible-step">3</span>
+          <span><span class="collapsible-title" style="display:block">Define Your Stimuli</span>
+            <span class="collapsible-subtitle">Related word pairs and nonword targets</span></span>
+          <span class="collapsible-status"></span>
+          <span class="collapsible-arrow" aria-hidden="true">&#9660;</span>
+        </button>
+        <div class="collapsible-content" id="subliminal-section-stimuli-content" inert>
+          <div class="collapsible-inner">
+            <h3>Related Word Pairs</h3>
+            <table class="stimulus-table">
+              <thead><tr><th>Prime Word</th><th>Related Target</th><th></th></tr></thead>
+              <tbody id="subliminal-stimulus-table-body"></tbody>
+            </table>
+            <button type="button" class="btn-add-stimulus" onclick="Subliminal.addStimulusRow()">+ Add Word Pair</button>
+            <h3 style="margin-top:20px">Nonword Targets</h3>
+            <p class="param-hint">Enter nonwords for lexical decision trials.</p>
+            <div id="subliminal-nonwords-list"></div>
+            <button type="button" class="btn-add-stimulus" onclick="Subliminal.addNonword()">+ Add Nonword</button>
+            <p class="param-hint" id="subliminal-materials-line" style="margin-top:14px"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="collapsible-section" id="subliminal-section-data">
+        <button type="button" class="collapsible-header" aria-expanded="false" aria-controls="subliminal-section-data-content"
+                onclick="Subliminal.toggleBuilderSection(this)">
+          <span class="collapsible-step">4</span>
+          <span><span class="collapsible-title" style="display:block">Data Collection</span>
+            <span class="collapsible-subtitle">Test the database connection</span></span>
+          <span class="collapsible-status"></span>
+          <span class="collapsible-arrow" aria-hidden="true">&#9660;</span>
+        </button>
+        <div class="collapsible-content" id="subliminal-section-data-content" inert>
+          <div class="collapsible-inner">
+            <div class="connection-status" id="subliminal-builder-connection-status">
+              <div class="status-dot"></div><div class="status-text"><strong>Not tested</strong> - press Test Connection to find out whether results can be saved</div>
+            </div>
+            <button class="btn-test-connection" onclick="Subliminal.testConnection('subliminal-builder-connection-status')">Test Connection</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="builder-actions">
+        <button class="btn-preview" onclick="Subliminal.previewFromBuilder()">Preview Experiment</button>
+        <button class="btn-generate" onclick="Subliminal.generateLink()">Generate Shareable Link</button>
+      </div>
     </div>
   </div>
 

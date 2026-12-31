@@ -2,6 +2,9 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before preview and participant runs used the four Stroop builder settings, 2026-12-30
+ *   https://github.com/shir-openu/PrimingToolbox/blob/16182f7/js/stroop.js
+ *
  *   before the results said how many mistakes there were, and the closing screen whether the answers were saved, 2026-12-30
  *   https://github.com/shir-openu/PrimingToolbox/blob/acbbb26/js/stroop.js
  *
@@ -165,6 +168,7 @@ window.Stroop = {
   init: function() {
     if (this._initDone) return;          // was unguarded: every call bound another keydown listener
     this._initDone = true;
+    this.runSettings = this.settingsForRun();
     // Set up keyboard listener
     document.addEventListener('keydown', this.handleKeydown.bind(this));
     // Installs _after()/_clearTimers(). close() previously set awaitingResponse
@@ -181,7 +185,8 @@ window.Stroop = {
    * Open Stroop experiment overlay.
    * Shows setup screen, renders response keys.
    */
-  open: function() {
+  open: function(settings) {
+    this.runSettings = this.settingsForRun(settings);
     document.getElementById('stroop-overlay').classList.add('active');
     document.getElementById('stroop-setup').style.display = 'block';
     document.getElementById('stroop-trial').classList.remove('active');
@@ -300,7 +305,7 @@ window.Stroop = {
   describeSetup: function() {
     const one = document.getElementById('language2').value === 'none';
     const setup = document.getElementById('stroop-setup');
-    setup.querySelector('h2').textContent = one ? 'Stroop Test' : 'Stroop Language Dominance Test';
+    setup.querySelector('h2').textContent = this.runSettings.title || (one ? 'Stroop Test' : 'Stroop Language Dominance Test');
     setup.querySelector('.subtitle').textContent = one
       ? 'Name the color of the ink. The word itself gets in the way.'
       : 'Experience being a participant - discover which language you process faster';
@@ -325,16 +330,16 @@ window.Stroop = {
 
   /**
    * Generate randomized trial list.
-   * Creates 48 trials: 2 languages x 4 colors x 2 congruency x 3 reps.
+   * The default makes 48 trials: 2 languages x 4 colors x 2 congruency x 3 reps.
    * @returns {Array} Shuffled array of trial objects
    */
   generateTrials: function() {
     const trials = [];
     const colors = Object.keys(this.data.colors);
     const languages = this.languages();
-    const reps = languages.length === 1 ? 6 : 3;
+    const reps = this.runSettings.trialsPerCondition * (languages.length === 1 ? 2 : 1);
 
-    // 2 languages x 4 colors x 2 congruency x 3 repetitions = 48 trials; in one language 6 repetitions, also 48
+    // One language doubles the number of repetitions so the total stays the same.
     languages.forEach(lang => {
       colors.forEach(inkColor => {
         // Congruent: word matches ink
@@ -437,7 +442,7 @@ window.Stroop = {
       stimulus.appendChild(span);
       this.state.stimulusOnset = performance.now();
       this.state.awaitingResponse = true;
-    }, 500);
+    }, this.runSettings.fixation);
   },
 
   /**
@@ -472,6 +477,11 @@ window.Stroop = {
 
     this.state.awaitingResponse = false;
     this.state.currentTrial++;
+
+    if (!this.runSettings.showFeedback) {
+      this.runTrial();
+      return;
+    }
 
     // Brief feedback
     const stimulus = document.getElementById('stroop-stimulus');
@@ -770,10 +780,6 @@ window.Stroop = {
   },
 
   /**
-   * Launch experiment preview from builder settings.
-   * Transfers configuration to main experiment.
-   */
-  /**
    * Write a builder stimulus set into the live experiment data.
    *
    * Extracted 2026-08-12. This mapping existed only inside checkUrlConfig, so
@@ -802,6 +808,36 @@ window.Stroop = {
     });
   },
 
+  /** Missing or invalid link settings use the historical demo defaults. */
+  settingsForRun: function(config = {}) {
+    const entered = typeof config.title === 'string' ? config.title.trim() : '';
+    const title = entered.slice(0, 120).replace(/[\uD800-\uDBFF]$/, '');
+    return {
+      trialsPerCondition: [3, 5, 10].includes(config.trialsPerCondition) ? config.trialsPerCondition : 3,
+      fixation: Number.isFinite(config.fixation) && config.fixation >= 0 && config.fixation <= 10000
+        ? config.fixation : 500,
+      showFeedback: config.showFeedback !== false,
+      title: title === 'Stroop Language Dominance Test' ? '' : title
+    };
+  },
+
+  readFixation: function() {
+    const field = document.getElementById('builder-fixation');
+    const value = field.valueAsNumber;
+    const ms = Number.isFinite(value) ? Math.max(200, Math.min(2000, value)) : 500;
+    field.value = ms;
+    return ms;
+  },
+
+  readBuilderSettings: function() {
+    return this.settingsForRun({
+      trialsPerCondition: Number(document.getElementById('builder-trials').value),
+      fixation: this.readFixation(),
+      showFeedback: document.getElementById('builder-feedback').value === 'yes',
+      title: document.getElementById('builder-title').value
+    });
+  },
+
   /**
    * Launch experiment preview from builder settings.
    * Transfers configuration to main experiment.
@@ -825,7 +861,7 @@ window.Stroop = {
 
     this.state.openedFromBuilder = true;
     this.closeBuilder();
-    this.open();
+    this.open(this.readBuilderSettings());
   },
 
   /**
@@ -846,6 +882,7 @@ window.Stroop = {
     const tbody = document.getElementById('stimulus-table-body');
     if (!tbody) return;
 
+    this.updateTrialTotals();
     tbody.innerHTML = '';
 
     this.builderStimuli.forEach((stim, index) => {
@@ -890,6 +927,14 @@ window.Stroop = {
     this.updateExamples();
   },
 
+  updateTrialTotals: function() {
+    const colors = new Set(this.builderStimuli.map(s => s.id)).size;
+    const menu = document.getElementById('builder-trials');
+    for (const option of menu.options) {
+      option.textContent = option.textContent.replace(/\d+ total/, (4 * colors * Number(option.value)) + ' total');
+    }
+  },
+
   /**
    * Update stimulus property from table input.
    * @param {number} index - Stimulus array index
@@ -898,6 +943,7 @@ window.Stroop = {
    */
   updateStimulus: function(index, field, value) {
     this.builderStimuli[index][field] = value;
+    if (field === 'id') this.updateTrialTotals();
     this.updateExamples();
     this.updatePreview();
   },
@@ -907,7 +953,9 @@ window.Stroop = {
    * Creates empty color with default values.
    */
   addStimulusRow: function() {
-    const newId = 'color' + (this.builderStimuli.length + 1);
+    let n = this.builderStimuli.length + 1;
+    while (this.builderStimuli.some(s => s.id === 'color' + n)) n++;
+    const newId = 'color' + n;
     this.builderStimuli.push({
       id: newId,
       color: '#ffffff',
@@ -1066,6 +1114,7 @@ window.Stroop = {
     }
 
     const config = {
+      ...this.readBuilderSettings(),
       template: 'stroop-language',
       lang1: lang1,
       lang2: lang2,
@@ -1185,7 +1234,7 @@ window.Stroop = {
           document.querySelector('.layout').style.display = 'none';
 
           // Open Stroop directly
-          this.open();
+          this.open(config);
           return true;
         }
       } catch (e) {

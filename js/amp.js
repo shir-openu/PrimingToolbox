@@ -2,6 +2,9 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before preview carried the recruitment ID setting, 2026-12-30
+ *   https://github.com/shir-openu/PrimingToolbox/blob/16182f7/js/amp.js
+ *
  *   before the closing screen knew whether the answers were saved, 2026-12-30
  *   https://github.com/shir-openu/PrimingToolbox/blob/acbbb26/js/amp.js
  *
@@ -971,6 +974,7 @@ window.AMP = {
     this.config.timing.isi = isi;
     this.config.timing.target = target;
     this.config.trials.perCondition = trials;
+    this.requireExternalId = document.getElementById('amp-require-external-id')?.checked ?? false;
 
     this.state.openedFromBuilder = true;
     this.closeBuilder();

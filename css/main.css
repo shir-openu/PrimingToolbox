@@ -5,6 +5,9 @@
    Colors: Teal #169999, Pink #ff4db8, Wine #990f23
    ===================================================== */
 
+/* PREVIOUS VERSION ON GITHUB (before the Subliminal builder was on the page, 2026-12-31):
+   https://github.com/shir-openu/PrimingToolbox/blob/16182f7/css/main.css */
+
 /* Reset */
 * {
   margin: 0;
@@ -639,6 +642,15 @@ hr {
   background: rgba(255, 77, 184, 0.08);
 }
 
+:where(#subliminal-builder-overlay) button.collapsible-header {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+}
+
 .collapsible-step {
   background: linear-gradient(135deg, #ff4db8, #667eea);
   color: white;
@@ -689,6 +701,10 @@ hr {
 .collapsible-section.expanded .collapsible-content {
   max-height: 2000px;
   padding: 0 24px 24px 24px;
+}
+
+#subliminal-section-stimuli.expanded .collapsible-content {
+  max-height: none;
 }
 
 .collapsible-inner {

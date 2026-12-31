@@ -2,6 +2,9 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before Danit, the guide who speaks, 2026-12-31
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3fcf604/js/paradigm_kit_fab.js
+ *
  *   before brief primes were shown for whole screen frames and measured (PTK.brief),
  *   and before the sentence phase ignored clicks after its fourth word, 2026-12-28
  *   https://github.com/shir-openu/PrimingToolbox/blob/3663dc5/js/paradigm_kit_fab.js
@@ -400,6 +403,7 @@ window.PTK = (function () {
     var copy = document.createElement('button');
     copy.className = 'btn';
     copy.textContent = 'Copy link';
+    copy.setAttribute('data-danit', 'copy-link');
     copy.onclick = function () {
       box.select();
       box.setSelectionRange(0, box.value.length);
@@ -1144,6 +1148,7 @@ window.PTK = (function () {
     var preview = document.createElement('button');
     preview.className = 'btn btn-secondary';
     preview.textContent = 'Preview it';
+    preview.setAttribute('data-danit', 'preview-' + spec.key);
     preview.onclick = function () {
       applyToModule();
       mod.state.openedFromBuilder = true;
@@ -1155,6 +1160,7 @@ window.PTK = (function () {
     var link = document.createElement('button');
     link.className = 'btn';
     link.textContent = 'Generate participant link';
+    link.setAttribute('data-danit', 'share-' + spec.key);
     link.onclick = function () {
       if (!PTK.validateIdentity(emailIn.value, expIn.value)) return;
       applyToModule();

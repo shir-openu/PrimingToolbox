@@ -1,5 +1,6 @@
 // The introduction: Danit shows the front page to somebody who enters it.
-// PREVIOUS VERSION ON GITHUB: https://github.com/shir-openu/PrimingToolbox/blob/c779391/tests/intro_tour.test.js
+// PREVIOUS VERSION ON GITHUB: https://github.com/shir-openu/PrimingToolbox/blob/3fcf604/tests/intro_tour.test.js
+//   before that: https://github.com/shir-openu/PrimingToolbox/blob/c779391/tests/intro_tour.test.js
 //
 // WHAT THIS GUARDS (2026-12-31). It must run from the first to the last second without an error, let nothing out (no answer,
 // no visit counted for the pages it opens, nothing in the memory of the browser), leave the page as it was, end at a click,
@@ -76,7 +77,7 @@ async function open(browser, address, size, how = {}) {
     if (u.startsWith(home) && !(how.deaf && /\.webm/.test(u))) return r.continue();
     if (/^(data|blob|about):/.test(u)) return r.continue();
     if (/beacon\.js/.test(u)) p.counted.push(r.frame() === p.mainFrame() ? 'the page' : 'a frame');
-    else if (!/cdn\.sheetjs|jsdelivr|fonts\.g|\.webm/.test(u)) p.out.push(r.method() + ' ' + u.split('?')[0].slice(0, 80));
+    else if (!/cdn\.sheetjs|jsdelivr|fonts\.g|\.webm|\/real-time-conversational-realistic-avatar\//.test(u)) p.out.push(r.method() + ' ' + u.split('?')[0].slice(0, 80));
     r.abort();
   });
   if (!how.real) await p.evaluateOnNewDocument(stillClock);
@@ -120,12 +121,14 @@ async function step(p, t, ms) {                              // the introduction
         windows.forEach(w => { if (+w.style.opacity > .99 && near(box(w), side)) hit.push('window'); });
         return {
           hit, name: document.querySelector('.intro-name').textContent, side: [side.left, side.top, side.right, side.bottom].map(Math.round),
+          guide: !!document.querySelector('script[src*="realistic-avatar"]'),
           font: parseFloat(getComputedStyle(document.querySelector('.intro-say')).fontSize),
           open: windows.map(w => w.firstChild.contentDocument.title.split(' - ')[0].slice(0, 30)),
           texts: windows.map(w => (w.firstChild.contentDocument.body || {}).innerText || '').join(' ').slice(0, 60000)
         };
       });
       if (!now) { r.end = t; break; }
+      if (now.guide) r.guide = true;
       if (now.hit.length) r.covered.push(t.toFixed(1) + ':' + now.hit);
       if (now.side[2] > size[0] || now.side[3] > size[1] || now.side[1] < -8) r.small.push(t.toFixed(1) + ':' + now.side);
       if (now.font < 15) r.small.push('font ' + now.font);
@@ -142,6 +145,7 @@ async function step(p, t, ms) {                              // the introduction
     ok(name + ': an answer is given, the list, the words, the link, the timeline and the data are shown', ['answer', 'list', 'words', 'link', 'drag', 'data'].every(x => r.opened.has(x)), [...r.opened].join());
     ok(name + ': Danit and her words cover no glowing button and no page', !r.covered.length, r.covered.slice(0, 6).join(' '));
     ok(name + ': she and her words are inside the window and can be read', !r.small.length, r.small.slice(0, 6).join(' '));
+    ok(name + ': the Danit one can talk with waits until the introduction is over', !r.guide);
     ok(name + ': nothing was sent', !p.out.length, p.out.join(' | '));
     ok(name + ': one visit is counted, that of the page itself', p.counted.join() === 'the page', p.counted.join());
     ok(name + ': the memory of the browser is as before', await p.evaluate(() => JSON.stringify(localStorage)) === kept);

@@ -2,6 +2,9 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before Danit, the guide who speaks, 2026-12-31
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3fcf604/js/stroop.js
+ *
  *   before preview and participant runs used the four Stroop builder settings, 2026-12-30
  *   https://github.com/shir-openu/PrimingToolbox/blob/16182f7/js/stroop.js
  *
@@ -1169,6 +1172,7 @@ window.Stroop = {
 
       const copyBtn = document.createElement('button');
       copyBtn.textContent = 'Copy Link';
+      copyBtn.setAttribute('data-danit', 'copy-stroop');
       copyBtn.style.cssText = `
         background: linear-gradient(135deg, #667eea, #764ba2); border: none;
         color: white; padding: 12px 25px; border-radius: 8px; cursor: pointer;

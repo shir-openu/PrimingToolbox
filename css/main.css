@@ -5,6 +5,8 @@
    Colors: Teal #169999, Pink #ff4db8, Wine #990f23
    ===================================================== */
 
+/* PREVIOUS VERSION ON GITHUB (before Danit, the guide who speaks, 2026-12-31):
+   https://github.com/shir-openu/PrimingToolbox/blob/3fcf604/css/main.css */
 /* PREVIOUS VERSION ON GITHUB (before the Subliminal builder was on the page, 2026-12-31):
    https://github.com/shir-openu/PrimingToolbox/blob/16182f7/css/main.css */
 
@@ -735,4 +737,15 @@ hr {
   content: '✓';
   color: #4ade80;
   font-size: 12px;
+}
+
+/* Room on the right for Danit, the guide who speaks, while she stands there (js/danit_fab.js) */
+body.danit-stands .layout,
+body.danit-stands .layout ~ .timeline-container { margin-right: 324px; }
+body.danit-stands .template-builder { margin-right: max(324px, calc((100% - 1000px) / 2)); }
+body.danit-stands .ptk-builder-overlay > div { margin-right: max(304px, calc((100% - 860px) / 2)) !important; }
+@media (max-width: 1710px) {              /* the same as at 1400 without her */
+  body.danit-stands .modules-layout { grid-template-columns: repeat(2, 1fr); }
+  body.danit-stands .abcd-sidebar,
+  body.danit-stands #card-build-timeline { grid-row: auto; grid-column: auto; }
 }

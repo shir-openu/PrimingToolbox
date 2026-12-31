@@ -2,6 +2,9 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before Danit, the guide who speaks, 2026-12-31
+ *   https://github.com/shir-openu/PrimingToolbox/blob/3fcf604/js/scratch_builder_fab.js
+ *
  *   before step 5 became colour-coded tiles instead of a grey sentence, 2026-08-14
  *   https://github.com/shir-openu/PrimingToolbox/blob/7e3201a/js/scratch_builder_fab.js
  *
@@ -476,7 +479,7 @@ window.ScratchBuilder = (function () {
       persist(); paintRows();
     };
 
-    var demo = el('button', { class: 'sb-btn ghost small', type: 'button', text: 'Fill with a worked example' });
+    var demo = el('button', { class: 'sb-btn ghost small', type: 'button', 'data-danit': 'worked-example', text: 'Fill with a worked example' });
     demo.onclick = function () {
       S.rows = [
         { prime: 'DOCTOR', target: 'NURSE', condition: 'related', correct: 'word' },
@@ -840,14 +843,14 @@ window.ScratchBuilder = (function () {
       'The check is advisory and never blocks anything: a design it flags may still be a perfectly good ' +
       'experiment, it just would not be priming under the definition.');
 
-    var check = el('button', { class: 'sb-btn', type: 'button', text: 'Check my design' });
+    var check = el('button', { class: 'sb-btn', type: 'button', 'data-danit': 'check-design', text: 'Check my design' });
     check.style.setProperty('--sb-accent', C.teal);
     check.onclick = function () { runCheck(true); };
 
-    var run = el('button', { class: 'sb-btn ghost', type: 'button', text: 'Try it myself' });
+    var run = el('button', { class: 'sb-btn ghost', type: 'button', 'data-danit': 'try-design', text: 'Try it myself' });
     run.onclick = previewRun;
 
-    var link = el('button', { class: 'sb-btn ghost', type: 'button', text: 'Create participant link' });
+    var link = el('button', { class: 'sb-btn ghost', type: 'button', 'data-danit': 'share-design', text: 'Create participant link' });
     link.onclick = makeLink;
 
     var dl = el('button', { class: 'sb-btn ghost', type: 'button', text: 'Download the design (JSON)' });

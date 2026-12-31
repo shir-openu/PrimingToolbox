@@ -1,5 +1,9 @@
 <!DOCTYPE html>
 <!--
+  PREVIOUS VERSION ON GITHUB (before Danit, the guide who speaks, 2026-12-31):
+      https://github.com/shir-openu/PrimingToolbox/blob/3fcf604/build/timeline.html
+-->
+<!--
   PREVIOUS VERSIONS ON GITHUB, newest first.
 
   before the timeline was made sticky and step 5 stopped going stale, 2026-08-14:
@@ -118,6 +122,7 @@
   <script src="../js/asm_validator.js"></script>
   <script src="../js/timeline_fab.js"></script>
   <script src="../js/scratch_builder_fab.js"></script>
+  <script src="../js/danit_fab.js"></script>
 
   <script>
     // timeline_fab.js registers its own DOMContentLoaded listener when it
@@ -178,6 +183,7 @@
           b.remove();
         } else if (/insert into experiment draft/i.test(b.textContent)) {
           b.textContent = 'Use this timing';
+          b.setAttribute('data-danit', 'use-timing');
           b.title = 'Copy these values into the summary in step 5. The link always uses whatever the timeline shows.';
           b.onclick = function () {
             ScratchBuilder.refreshTiming();

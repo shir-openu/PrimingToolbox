@@ -1,5 +1,9 @@
 <!DOCTYPE html>
 <!--
+  PREVIOUS VERSION ON GITHUB (before Danit, the guide who speaks, 2026-12-31):
+      https://github.com/shir-openu/PrimingToolbox/blob/3fcf604/index.html
+-->
+<!--
   PREVIOUS VERSION ON GITHUB (before Danit introduced the platform, 2026-12-31):
       https://github.com/shir-openu/PrimingToolbox/blob/c814277/index.html
 -->
@@ -224,7 +228,7 @@
         <!-- Right Column: Main Cards Grid -->
         <div class="modules-grid">
           <!-- Try Experiment Card -->
-          <div class="module-card" onclick="showTryExperiment()" style="border-color:#ea5cd566;">
+          <div class="module-card" data-danit="try-experiment" onclick="showTryExperiment()" style="border-color:#ea5cd566;">
             <div class="module-content">
               <div class="module-icon">&#9658;</div>
               <div class="module-title" style="color:#ea5cd5;">Try an Experiment</div>
@@ -242,7 +246,7 @@
           </div>
 
           <!-- Template Builder Card -->
-          <div class="module-card" onclick="showTemplateBuilder()" style="border-color:#ff9b1e66;">
+          <div class="module-card" data-danit="template-builder" onclick="showTemplateBuilder()" style="border-color:#ff9b1e66;">
             <div class="module-content">
               <div class="module-icon">&#9881;</div>
               <div class="module-title" style="color:#ff9b1e;">Template Builder</div>
@@ -258,7 +262,7 @@
           </div>
 
           <!-- Get My Data Card -->
-          <div class="module-card" onclick="showGetData()" style="border-color:#39d46166;">
+          <div class="module-card" data-danit="get-data" onclick="showGetData()" style="border-color:#39d46166;">
             <div class="module-content">
               <div class="module-icon">&#128202;</div>
               <div class="module-title" style="color:#39d461;">Get My Data</div>
@@ -276,7 +280,7 @@
           <!-- Build From Scratch. Until 2026-08-11 this card called
                showLearnMore(), which was alert('coming soon!'). It now opens
                the real builder: build/from-scratch.html. -->
-          <div class="module-card" onclick="showBuildFromScratch()" style="border-color:#bb7be666;">
+          <div class="module-card" data-danit="from-scratch" onclick="showBuildFromScratch()" style="border-color:#bb7be666;">
             <div class="module-content">
               <div class="module-icon">&#128295;</div>
               <div class="module-title" style="color:#bb7be6;">Build From Scratch</div>
@@ -293,7 +297,7 @@
 
           <!-- Build on the Timeline: the same builder, timing drawn rather
                than typed. Added 2026-08-11. -->
-          <div class="module-card" id="card-build-timeline" onclick="showBuildOnTimeline()" style="border-color:#2fd4c466;">
+          <div class="module-card" data-danit="timeline-builder" id="card-build-timeline" onclick="showBuildOnTimeline()" style="border-color:#2fd4c466;">
             <div class="module-content">
               <div class="module-icon">&#9202;</div>
               <div class="module-title" style="color:#2fd4c4;">Build With The Timeline</div>
@@ -911,7 +915,7 @@
             <div class="stimulus-editor">
               <div class="stimulus-editor-header" onclick="event.stopPropagation()">
                 <span class="stimulus-editor-title">Define Your Stimuli (Colors & Words)</span>
-                <button class="btn-add-stimulus" onclick="event.stopPropagation(); Stroop.addStimulusRow()">+ Add Color</button>
+                <button class="btn-add-stimulus" data-danit="add-color" onclick="event.stopPropagation(); Stroop.addStimulusRow()">+ Add Color</button>
               </div>
 
               <table class="stimulus-table" id="stimulus-table" onclick="event.stopPropagation()">
@@ -1092,8 +1096,8 @@
 
       <!-- Action Buttons (Always visible at bottom) -->
       <div class="builder-actions" style="margin-top: 30px; padding: 20px; background: linear-gradient(135deg, rgba(255, 77, 184, 0.1), rgba(102, 126, 234, 0.1)); border-radius: 16px; border: 1px solid rgba(255, 77, 184, 0.3);">
-        <button class="btn-preview" onclick="Stroop.previewFromBuilder()">Preview Experiment</button>
-        <button class="btn-generate" onclick="Stroop.generateLink()">Generate Shareable Link</button>
+        <button class="btn-preview" data-danit="preview-stroop" onclick="Stroop.previewFromBuilder()">Preview Experiment</button>
+        <button class="btn-generate" data-danit="share-stroop" onclick="Stroop.generateLink()">Generate Shareable Link</button>
       </div>
 
     </div>
@@ -1610,8 +1614,8 @@
 
       <!-- Action Buttons -->
       <div class="builder-actions" style="margin-top: 30px; padding: 20px; background: linear-gradient(135deg, rgba(255, 77, 184, 0.1), rgba(102, 126, 234, 0.1)); border-radius: 16px; border: 1px solid rgba(255, 77, 184, 0.3);">
-        <button class="btn-preview" onclick="Semantic.previewFromBuilder()">Preview Experiment</button>
-        <button class="btn-generate" onclick="Semantic.generateLink()">Generate Shareable Link</button>
+        <button class="btn-preview" data-danit="preview-semantic" onclick="Semantic.previewFromBuilder()">Preview Experiment</button>
+        <button class="btn-generate" data-danit="share-semantic" onclick="Semantic.generateLink()">Generate Shareable Link</button>
       </div>
 
     </div>
@@ -2038,8 +2042,8 @@
 
       <!-- Action Buttons -->
       <div class="builder-actions" style="margin-top: 30px; padding: 20px; background: linear-gradient(135deg, rgba(255, 77, 184, 0.1), rgba(102, 126, 234, 0.1)); border-radius: 16px; border: 1px solid rgba(255, 77, 184, 0.3);">
-        <button class="btn-preview" onclick="EvaluativeConditioning.previewFromBuilder()">Preview Experiment</button>
-        <button class="btn-generate" onclick="EvaluativeConditioning.generateLink()">Generate Shareable Link</button>
+        <button class="btn-preview" data-danit="preview-evaluative" onclick="EvaluativeConditioning.previewFromBuilder()">Preview Experiment</button>
+        <button class="btn-generate" data-danit="share-evaluative" onclick="EvaluativeConditioning.generateLink()">Generate Shareable Link</button>
       </div>
 
     </div>
@@ -2407,8 +2411,8 @@
 
       <!-- Action Buttons -->
       <div class="builder-actions" style="margin-top: 30px; padding: 20px; background: linear-gradient(135deg, rgba(255, 77, 184, 0.1), rgba(102, 126, 234, 0.1)); border-radius: 16px; border: 1px solid rgba(255, 77, 184, 0.3);">
-        <button class="btn-preview" onclick="AMP.previewFromBuilder()">Preview Experiment</button>
-        <button class="btn-generate" onclick="AMP.generateLink()">Generate Shareable Link</button>
+        <button class="btn-preview" data-danit="preview-amp" onclick="AMP.previewFromBuilder()">Preview Experiment</button>
+        <button class="btn-generate" data-danit="share-amp" onclick="AMP.generateLink()">Generate Shareable Link</button>
       </div>
 
     </div>
@@ -2618,8 +2622,8 @@
           </div>
         </div>
         <button class="btn-test-connection" onclick="event.stopPropagation(); NumberPriming.testConnection()">Test Connection</button>
-        <button class="btn-preview" onclick="NumberPriming.previewFromBuilder()">Preview Experiment</button>
-        <button class="btn-generate" onclick="NumberPriming.generateLink()">Generate Shareable Link</button>
+        <button class="btn-preview" data-danit="preview-number-priming" onclick="NumberPriming.previewFromBuilder()">Preview Experiment</button>
+        <button class="btn-generate" data-danit="share-number-priming" onclick="NumberPriming.generateLink()">Generate Shareable Link</button>
       </div>
 
     </div>
@@ -2740,8 +2744,8 @@
       </div>
 
       <div class="builder-actions">
-        <button class="btn-preview" onclick="Subliminal.previewFromBuilder()">Preview Experiment</button>
-        <button class="btn-generate" onclick="Subliminal.generateLink()">Generate Shareable Link</button>
+        <button class="btn-preview" data-danit="preview-subliminal" onclick="Subliminal.previewFromBuilder()">Preview Experiment</button>
+        <button class="btn-generate" data-danit="share-subliminal" onclick="Subliminal.generateLink()">Generate Shareable Link</button>
       </div>
     </div>
   </div>
@@ -2888,6 +2892,7 @@
   <script src="js/timeline_fab.js"></script>
   <script src="js/asm_validator.js"></script>
   <script src="js/feedback_fab.js"></script>
+  <script src="js/danit_fab.js"></script>
   <!-- Danit shows the platform to somebody who enters it; "Replay intro" shows it again -->
   <script src="js/intro_fab.js"></script>
 
@@ -3219,6 +3224,7 @@
         }
         const b = document.createElement('button');
         b.className = 'exp-select-btn';
+        b.setAttribute('data-danit', 'choose-' + exp.type);
         b.type = 'button';
         b.style.cssText =
           'padding: 18px 16px; background: rgba(102, 126, 234, 0.2);' +

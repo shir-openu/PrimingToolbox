@@ -11,6 +11,9 @@
    its border and the matching timeline block all read as the same thing.
    ===================================================== */
 
+/* PREVIOUS VERSION ON GITHUB (before Danit, the guide who speaks, 2026-12-31):
+   https://github.com/shir-openu/PrimingToolbox/blob/3fcf604/css/builder.css */
+
 :root {
   --sb-bg:      #0b0f19;
   --sb-panel:   rgba(17, 24, 39, 0.62);
@@ -259,3 +262,6 @@ select option { background: #131a28; color: #e5e7eb; }
   .sb-wrap { padding: 18px 14px 70px; }
   .sb-title { font-size: 1.5rem; }
 }
+
+/* Room on the right for Danit, the guide who speaks, while she stands there (js/danit_fab.js) */
+body.danit-stands .sb-wrap { margin-right: max(324px, calc((100% - 1124px) / 2)); }

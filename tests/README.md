@@ -91,6 +91,7 @@ Two ways of checking deployment that do **not** work, both learned on
 | `builders` | the two Build From Scratch pages |
 | `class_pages` | what the pages for teachers say is what the experiments do; their links, the worksheet, `?save=off` |
 | `classic_experiments` | false memory, framing, levels of processing, serial position, anchoring: material, draws, scores, links, phones |
+| `intro_tour` | Danit's introduction: from the first to the last second in three windows, nothing sent or kept, the page afterwards as before, when it begins and when never |
 | `csv_export` | the download parses as CSV — a quote or comma in a stimulus does not shift the columns. This is the file the analysis is run on |
 | `data_rescue` | a run whose database is unreachable is not lost: local copy, visible warning, download button |
 | `definition_check` | the A/S/M definition check is capable of saying **no** |

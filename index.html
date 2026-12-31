@@ -1,5 +1,9 @@
 <!DOCTYPE html>
 <!--
+  PREVIOUS VERSION ON GITHUB (before Danit introduced the platform, 2026-12-31):
+      https://github.com/shir-openu/PrimingToolbox/blob/c814277/index.html
+-->
+<!--
   PREVIOUS VERSION ON GITHUB (before the Subliminal builder was on the page and the Stroop builder kept its settings, 2026-12-31):
       https://github.com/shir-openu/PrimingToolbox/blob/16182f7/index.html
 -->
@@ -101,6 +105,7 @@
   <link rel="stylesheet" href="css/feedback.css?v=1.0">
   <link rel="stylesheet" href="css/background.css?v=1.0">
   <link rel="stylesheet" href="css/experiment.css?v=1.1">
+  <link rel="stylesheet" href="css/intro.css?v=1.0">
 </head>
 <body>
 
@@ -175,7 +180,7 @@
     <!-- Main Content -->
     <main class="main">
       <h1>PrimingToolbox</h1>
-      <p class="subtitle">A universal platform for priming experiments</p>
+      <p class="subtitle">A universal platform for priming experiments<button type="button" class="intro-again" id="replay-intro">Replay intro</button></p>
       <p class="subtitle"><a href="teach/index.html" style="color:#35d6d6;">For teachers: four experiments with a lesson plan and a worksheet</a><span class="fb-link"><br><a href="feedback.html?from=front%20page" style="color:#35d6d6;">What should we improve? Tell us in one minute</a></span></p>
 
       <!-- Module Cards - Two Column Layout -->
@@ -2883,6 +2888,8 @@
   <script src="js/timeline_fab.js"></script>
   <script src="js/asm_validator.js"></script>
   <script src="js/feedback_fab.js"></script>
+  <!-- Danit shows the platform to somebody who enters it; "Replay intro" shows it again -->
+  <script src="js/intro_fab.js"></script>
 
   <!-- Main Application Script -->
   <script>
@@ -3913,11 +3920,9 @@
 
     // Be a Participant function
     function showBeParticipant() {
-      // Show a selection of experiments to try as a participant
-      const choice = confirm('Experience a priming experiment firsthand!\n\nClick OK to try the Stroop Task.\nClick Cancel to go back.');
-      if (choice) {
-        showTryExperiment();
-      }
+      // The Stroop task at once. Until 2026-12-31 a question promised it ("Click OK to try the Stroop Task"), and then the
+      // list of all experiments opened, the same as with "Try an Experiment".
+      Stroop.open();
     }
 
     // Community function

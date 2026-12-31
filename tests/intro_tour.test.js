@@ -1,10 +1,11 @@
 // The introduction: Danit shows the front page to somebody who enters it.
-// PREVIOUS VERSION ON GITHUB: https://github.com/shir-openu/PrimingToolbox/blob/3fcf604/tests/intro_tour.test.js
+// PREVIOUS VERSION ON GITHUB: https://github.com/shir-openu/PrimingToolbox/blob/c42e6bb/tests/intro_tour.test.js
+//   before that: https://github.com/shir-openu/PrimingToolbox/blob/3fcf604/tests/intro_tour.test.js
 //   before that: https://github.com/shir-openu/PrimingToolbox/blob/c779391/tests/intro_tour.test.js
 //
 // WHAT THIS GUARDS (2026-12-31). It must run from the first to the last second without an error, let nothing out (no answer,
-// no visit counted for the pages it opens, nothing in the memory of the browser), leave the page as it was, end at a click,
-// at Escape and at "Skip", and never begin on a link to an experiment, a class or a builder, in a narrow window, for a
+// no visit counted for the pages it opens, nothing in the memory of the browser), leave the page as it was, end at a click
+// (when the browser waited for a click to let her speak, the first one gives her voice), at Escape and at "Skip", and never begin on a link to an experiment, a class or a builder, in a narrow window, for a
 // visitor who has begun to work, or twice in one visit. Danit never stands on the button that she explains.
 //
 // The site is served by this file and the clock is its own, so that the minute takes a few seconds.
@@ -277,6 +278,25 @@ async function step(p, t, ms) {                              // the introduction
     await face.mouse.click(at[0], at[1]);
     await nap(300);
     ok('a click on her face gives her voice too', at[2] && await face.evaluate(() => PrimingIntro.isRunning() && !PrimingIntro._state().film.muted));
+    await face.context.close();
+    for (const [what, way] of [['a click on an empty place', p => p.mouse.click(3, 350)], ['a key', p => p.keyboard.press('a')]]) {
+      const any = await open(quiet, 'index.html?intro=1', [1366, 700], { real: true });
+      await nap(2500);
+      const silent = await any.evaluate(() => PrimingIntro._state().film.muted);
+      await way(any);
+      await nap(300);
+      ok(what + ' gives her voice, and the introduction goes on', silent && await any.evaluate(() => PrimingIntro.isRunning() && !PrimingIntro._state().film.muted && document.querySelector('.layout').inert));
+      await any.mouse.click(3, 350);
+      await nap(150);
+      ok('   the next click ends it, as ever', !await runs(any));
+      await any.context.close();
+    }
+    const card = await open(quiet, 'index.html?intro=1', [1366, 700], { real: true });
+    await nap(2500);
+    const at2 = await card.evaluate(() => { const c = document.querySelector('.module-card'), r = c.getBoundingClientRect(); c.addEventListener('click', () => { window.__opened = true; }); return [r.left + 40, r.top + 40]; });
+    await card.mouse.click(at2[0], at2[1]);
+    await nap(300);
+    ok('without her voice too, a click on a card ends it and opens the card', !await runs(card) && await card.evaluate(() => !!window.__opened), at2.join());
     await quiet.close();
   };
 

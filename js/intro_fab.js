@@ -1,7 +1,8 @@
 /* The introduction: somebody enters the platform, and Danit shows it. Every button glows while she explains it, and she
  * goes for a moment into those that open something.
  *
- * PREVIOUS VERSION ON GITHUB: https://github.com/shir-openu/PrimingToolbox/blob/c779391/js/intro_fab.js (the last line of her greeting was
+ * PREVIOUS VERSION ON GITHUB: https://github.com/shir-openu/PrimingToolbox/blob/c42e6bb/js/intro_fab.js (her voice came only from its own button)
+ * BEFORE THAT: https://github.com/shir-openu/PrimingToolbox/blob/c779391/js/intro_fab.js (the last line of her greeting was
  *     cut off in a low window when the browser wanted a click before it gave her a voice)
  *
  * NEW FILE, 2026-12-31. The idea, the glow, the purple pointer and the button "Replay intro" come from the Direction Field
@@ -14,6 +15,7 @@
  * BY ITSELF   once in a visit, on the plain front page and in a wide window. Never on a link to an experiment, to a class or
  *             to a builder, never when the visitor has already begun, never for a program that tests the site.
  * IT ENDS     at a click, at the Escape key or at "Skip". A click on a button of the page also opens that button.
+ * HER VOICE   most browsers wait for a click before a page may speak: then the first click on an empty place, or any key, gives it.
  */
 (function () {
   'use strict';
@@ -72,7 +74,7 @@
   const part = (t, from, to) => Math.max(0, Math.min(1, (t - from) / (to - from)));
   const middle = r => [r.x + r.w / 2, r.y + r.h / 2];
 
-  let running = null;
+  let running = null, shown = false;
 
   function make(kind, name, where) {
     const e = document.createElement(kind);
@@ -85,6 +87,7 @@
 
   function start() {
     if (running || !SAY.length) return;
+    shown = true;
 
     const layout = element('.layout'), menu = element('#experimentSelect');
     const before = { x: window.scrollX, y: window.scrollY, chosen: menu.value, focus: document.activeElement };
@@ -104,7 +107,7 @@
     const pointer = make('div', 'intro-pointer', root), ripple = make('div', 'intro-ripple', root);
     pointer.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 1 L4 17 L9 13 L14 21 L17 19 L12 11 L18 11 Z"/></svg>';
     loud.type = skip.type = 'button';
-    loud.textContent = 'Turn on her voice';
+    loud.textContent = 'Click to hear Danit';
     loud.hidden = true;
     skip.textContent = 'Skip';
     film.playsInline = true;
@@ -621,10 +624,18 @@
         under = document.elementFromPoint(e.clientX, e.clientY);
       }
       const wanted = under && under.closest('.module-card, .abcd-sidebar, .main a[href]');
+      if (!wanted && !loud.hidden) {                         // the browser waited for a click: this is it
+        root.style.pointerEvents = '';
+        asleep.forEach(x => { x.inert = true; });
+        return loud.click();
+      }
       stop();
       if (wanted) wanted.click();
     });
-    const keys = e => { if (e.key === 'Escape') { e.preventDefault(); stop(); } };
+    const keys = e => {
+      if (e.key === 'Escape') { e.preventDefault(); stop(); }
+      else if (!loud.hidden && e.target !== loud && e.target !== skip && !/^(Tab|Shift|Control|Alt|AltGraph|Meta|CapsLock)$/.test(e.key)) loud.click();
+    };
     let rolled = 0;
     const wheel = e => { e.preventDefault(); rolled += Math.abs(e.deltaY); if (rolled > 350) stop(); };     // the page stays at its top
     const away = () => { if (document.hidden) film.pause(); else if (!film.ended) film.play().catch(() => { }); };
@@ -708,7 +719,7 @@
     if (![...words.keys()].every(w => /^(intro|utm_\w+|gclid|gbraid|wbraid|gad_\w+|fbclid|msclkid)$/.test(w))) return false;
     if (innerWidth < NARROW || innerHeight < LOW) return false;
     if (asked) return true;
-    if (/^youtube/.test(words.get('utm_source') || '')) return false;     // the film there is this introduction: just seen
+    if (/^youtube/.test(words.get('utm_source') || '')) { seen(false); return false; }     // the film there is this introduction: just seen
     return !begun && !seen(true) && !document.hidden && window === window.top && !navigator.webdriver &&
       !matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
@@ -721,5 +732,5 @@
     if (document.hidden) document.addEventListener('visibilitychange', come, { once: true });
   });
 
-  window.PrimingIntro = { start, stop, isRunning: () => !!running, _state: () => running };
+  window.PrimingIntro = { start, stop, isRunning: () => !!running, hasRun: () => shown, _state: () => running };
 })();

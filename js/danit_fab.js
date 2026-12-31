@@ -10,15 +10,18 @@
  *         20 to 50 ms and keys are timed in milliseconds; a figure that moves would disturb both
  *         in a window narrower than 1200 pixels, on the lesson pages, or when saving is off
  *
- * Until the visitor presses her button there is only a small picture. No microphone, nothing of her voice.
+ * Until the visitor presses her button there is only a small picture. No microphone; the front page plays a short film in which
+ * she says hello (js/danit_hello_fab.js).
+ *
+ * PREVIOUS VERSION ON GITHUB (before her opening words and her hands, 2026-12-31): https://github.com/shir-openu/PrimingToolbox/blob/c42e6bb/js/danit_fab.js
  */
 (function () {
   'use strict';
 
   if (window.__PTBX_INTRO) return;                           // a page inside the introduction
 
-  var FROM = 'https://shir-openu.github.io/real-time-conversational-realistic-avatar/danit_here_v001.js';                                             // the address of her script. Empty: she is not here yet
-  var HANDS = false;                                         // true: on the author's word she may also do things here (page_hands_fab.js)
+  var FROM = 'https://shir-openu.github.io/real-time-conversational-realistic-avatar/danit_here_v001.js';     // the address of her script. Empty: she is not here yet
+  var HANDS = true;                                          // on the author's word she may also do things here (js/page_hands_fab.js)
   var MINE = document.currentScript.src;
   var OPENED_WITH = location.search;                         // the closing screen of a participant tidies the address
   var WIDE_ENOUGH = 1200;
@@ -53,6 +56,7 @@
   function heard(state) {
     var stands = wanted && state === 'stands';
     document.body.classList.toggle('danit-stands', stands);  // css/main.css and css/builder.css make room on the right
+    if (wanted && window.DanitHello) DanitHello.heard(state);     // her opening words
     if (stands && HANDS) reached = reached || bring(MINE.replace(/danit_fab\.js.*$/, 'page_hands_fab.js')).catch(function () { });
   }
 
@@ -60,11 +64,12 @@
     asked = asked || bring(FROM);
     asked.then(function () {
       if (wanted) return window.Danit.load({ side: 'right', edge: 'top', zIndex: 2600, onState: heard, hands: function () { return HANDS && window.PageHands || null; } });
-    }).catch(function () { });                               // without her the page works as ever
+    }).catch(function () { if (wanted && window.DanitHello) DanitHello.heard('gone'); });       // without her the page works as ever
   }
 
   function go() {
     document.body.classList.remove('danit-stands');
+    if (window.DanitHello) DanitHello.stop();
     if (window.Danit) window.Danit.remove();
     if (document.activeElement && document.activeElement.tagName === 'IFRAME') document.activeElement.blur();     // the next key belongs to the page
   }
@@ -84,6 +89,7 @@
   });
 
   function stand() {
+    if (window.DanitHello && allowed()) DanitHello.open();
     var watcher = new MutationObserver(look);
     var follow = function () {                               // most experiments add their screens when they open
       document.querySelectorAll(BUILDERS + ', ' + SCREENS).forEach(function (e) { watcher.observe(e, { attributes: true, attributeFilter: ['class', 'style'] }); });

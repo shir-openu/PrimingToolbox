@@ -1,5 +1,9 @@
 <!DOCTYPE html>
 <!--
+  PREVIOUS VERSION ON GITHUB (before the questionnaires and the community, 2027-01-01):
+      https://github.com/shir-openu/PrimingToolbox/blob/57e2d76/index.html
+-->
+<!--
   PREVIOUS VERSION ON GITHUB (before the page with all experiments, 2027-01-01):
       https://github.com/shir-openu/PrimingToolbox/blob/e892107/index.html
 -->
@@ -226,12 +230,12 @@
               <div class="module-icon">&#128101;</div>
               <div class="module-title" style="color:#e38b82;">Community</div>
               <div class="module-description">
-                Connect with other researchers and share experiments.
+                Vote for the next experiment, ask, answer. No account.
               </div>
               <ul class="module-options">
-                <li>Discuss methods</li>
-                <li>Share paradigms</li>
-                <li>Get help</li>
+                <li>Vote with one press</li>
+                <li>Ask a question</li>
+                <li>Share how you teach</li>
               </ul>
             </div>
           </div>
@@ -320,6 +324,38 @@
                 <li>Drag prime, gap and target</li>
                 <li>Same steps as Build From Scratch</li>
                 <li>The timing travels with the link</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Questionnaires (since January 2027): questionnaires/index.html -->
+          <div class="module-card" data-danit="questionnaires" onclick="showQuestionnaires()" style="border-color:#e8d34b66;">
+            <div class="module-content">
+              <div class="module-icon">&#128203;</div>
+              <div class="module-title" style="color:#e8d34b;">Questionnaires</div>
+              <div class="module-description">
+                Find a questionnaire, fill it in, see the score. For the clinic, research and teaching.
+              </div>
+              <ul class="module-options">
+                <li>Search by what you measure</li>
+                <li>Print it or send a link</li>
+                <li>Nothing is saved</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Make a Questionnaire (since January 2027): questionnaires/make.html -->
+          <div class="module-card" data-danit="make-questionnaire" onclick="showMakeQuestionnaire()" style="border-color:#8ea2ff66;">
+            <div class="module-content">
+              <div class="module-icon">&#9998;</div>
+              <div class="module-title" style="color:#8ea2ff;">Make a Questionnaire</div>
+              <div class="module-description">
+                Tested questions from a public pool, and your own.
+              </div>
+              <ul class="module-options">
+                <li>1,600 free questions</li>
+                <li>Your own questions and answers</li>
+                <li>A link at the end</li>
               </ul>
             </div>
           </div>
@@ -3945,9 +3981,13 @@
       Stroop.open();
     }
 
+    // The two pages about questionnaires
+    function showQuestionnaires() { window.location.href = 'questionnaires/index.html'; }
+    function showMakeQuestionnaire() { window.location.href = 'questionnaires/make.html'; }
+
     // Community function
     function showCommunity() {
-      window.open('https://github.com/shir-openu/PrimingToolbox/issues', '_blank');
+      window.location.href = 'community.html';
     }
 
     // Check for config in URL (participant mode)

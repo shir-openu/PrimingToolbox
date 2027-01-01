@@ -1,0 +1,61 @@
+/* The questionnaire library (questionnaires/). Load after main.css, background.css and teach.css. */
+.qs-find { margin: 20px 0 10px; }
+.qs-find input[type=search] { width: 100%; box-sizing: border-box; margin: 0; padding: 16px 18px; font-size: 1.12rem; color: #fff; background: rgba(0,0,0,.35); border: 1px solid rgba(53,214,214,.55); border-radius: 12px; }
+.qs-find input[type=search]:focus { outline: 2px solid #35d6d6; outline-offset: 1px; }
+.qs-filters { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: 12px; color: #9aa6b2; font-size: .95rem; }
+.qs select { width: auto; max-width: 100%; margin: 0 0 0 6px; padding: 7px 10px; font-size: .95rem; color: #fff; background: #141a26; border: 1px solid rgba(255,255,255,.2); border-radius: 8px; }
+#qs-list, .qs-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); gap: 12px; }
+.teach a.qs-card { display: block; text-decoration: none; color: #c4ccd6; border: 1px solid rgba(255,77,184,.3); border-radius: 12px; padding: 14px 18px; background: rgba(17,24,39,.5); }
+.teach a.qs-card:hover, .teach a.qs-card:focus { border-color: #ff4db8; }
+.qs-card b { display: block; font-size: 1.05rem; line-height: 1.35; }
+.qs-what { display: block; margin: 3px 0 7px; }
+.qs-facts { display: block; color: #35d6d6; font-size: .88rem; }
+.teach a.qs-away { border-style: dashed; border-color: rgba(255,255,255,.25); }
+.qs-away .qs-facts { color: #9aa6b2; }
+.qs-see { display: inline-flex; align-items: center; gap: 8px; color: #c4ccd6; font-size: .95rem; margin: 0; }
+.qs-see input, .qs-options input { width: auto; margin: 0; accent-color: #ff4db8; }
+ul.teach-facts + .qs-caution, ul.teach-facts + p { margin-top: 16px; }
+.qs-caution { border-left: 3px solid #e8b04a; padding: 10px 16px; background: rgba(232,176,74,.08); border-radius: 0 10px 10px 0; }
+.qs-say { font-size: 1.08rem !important; color: #e6eaf0 !important; }
+.qs-item { border: 1px solid rgba(255,255,255,.1); border-radius: 12px; margin: 0 0 12px; padding: 14px 18px 16px; background: rgba(17,24,39,.5); min-width: 0; }
+.qs-item legend { float: left; width: 100%; padding: 0; margin-bottom: 10px; color: #fff; font-size: 1.05rem; line-height: 1.5; }
+.qs-item legend + * { clear: both; }
+.qs-n { color: #35d6d6; margin-right: 4px; }
+.qs-miss { border-color: #e8b04a; }
+.qs-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.qs-options label { flex: 1 1 130px; display: flex; align-items: center; gap: 8px; margin: 0; padding: 9px 12px; cursor: pointer; color: #c4ccd6; font-size: .95rem; line-height: 1.3; border: 1px solid rgba(255,255,255,.14); border-radius: 9px; }
+/* six answers and more: one row, the circle above its word; on a narrow screen one under the other */
+@media (min-width: 761px) { .qs-many .qs-options { flex-wrap: nowrap; gap: 6px; } .qs-many .qs-options label { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 6px; padding: 10px 4px; text-align: center; font-size: .88rem; } }
+@media (max-width: 760px) { .qs-many .qs-options label { flex-basis: 100%; } }
+.qs-ends { display: flex; align-items: center; gap: 14px; color: #c4ccd6; font-size: .95rem; } .qs-ends span { flex: 0 0 auto; }
+.qs-line { flex: 1; min-width: 120px; width: auto; margin: 0; padding: 0; accent-color: #6b7280; } .qs-line.qs-set { accent-color: #ff4db8; }
+.teach-bar[hidden] { display: none; }
+.qs-options label:hover { border-color: #35d6d6; }
+.qs-options label:has(input:checked) { border-color: #ff4db8; background: rgba(255,77,184,.13); color: #fff; }
+.qs-options label:has(input:focus-visible) { outline: 2px solid #35d6d6; }
+.qs-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 20px 0; }
+.qs-left { color: #9aa6b2; }
+.qs-result { margin: 26px 0; padding: 4px 22px 14px; border: 1px solid rgba(53,214,214,.5); border-radius: 14px; background: rgba(17,24,39,.6); }
+.qs-score { display: grid; grid-template-columns: minmax(150px, 1fr) auto auto; gap: 4px 14px; align-items: baseline; padding: 10px 0; color: #c4ccd6; }
+.qs-x { color: #fff; font-size: 1.5rem; font-weight: 600; }
+.qs-of { color: #9aa6b2; font-size: .92rem; }
+.qs-bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); overflow: hidden; }
+.qs-bar i { display: block; height: 100%; background: #35d6d6; }
+.qs-band { grid-column: 1 / -1; color: #fff; }
+.teach p.qs-alert { border: 1px solid #e8b04a; border-radius: 10px; padding: 12px 16px; color: #fff; }
+/* make your own */
+.qs-make label.qs-row { display: block; color: #c4ccd6; margin: 16px 0 6px; }
+.qs-make input[type=text], .qs-make textarea { width: 100%; box-sizing: border-box; margin: 0; padding: 11px 13px; color: #fff; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.2); border-radius: 9px; font: inherit; }
+.qs-pick { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.qs-taken { list-style: none; padding: 0; margin: 12px 0 0; }
+.qs-taken li { display: flex; gap: 12px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+.qs-taken button { background: none; border: 0; color: #ff8fd0; cursor: pointer; font: inherit; padding: 0; text-decoration: underline; }
+/* on paper */
+#qs-paper { display: none; }
+.sheet .qs-o { width: 74px; text-align: center; font-size: .82rem; } .sheet .qs-t { width: auto; text-align: left; }
+.sheet .qs-c { margin-right: 22px; } .sheet .qs-credit { font-size: .8rem; margin-top: 14px; } .sheet li { break-inside: avoid; } .sheet tr { break-inside: avoid; }
+.qs-key { break-before: page; }
+@media print { body.qs-printing > *:not(#qs-paper) { display: none !important; } body.qs-printing #qs-paper { display: block; margin: 0; padding: 0; break-before: auto; background: none; border-radius: 0; } body.qs-printing { background: #fff; }
+  body::before, body::after { display: none !important; }       /* the glow of css/background.css: on paper Chrome paints it white, over all the words */
+   .sheet table { break-inside: auto; } }
+@media (max-width: 560px) { .qs-options label { flex-basis: 100%; } .qs-score { grid-template-columns: 1fr auto; } .qs-of { grid-column: 1 / -1; } }

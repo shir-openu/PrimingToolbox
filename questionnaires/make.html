@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="Dr. Shir Sivroni">
+  <title>Make your own questionnaire, free | PrimingToolbox</title>
+  <meta name="description" content="Make a questionnaire in a few minutes: take tested questions from a public pool of 1,600, add your own, choose the answers, and send it as a link or print it. Free, no account.">
+  <link rel="canonical" href="https://shir-openu.github.io/PrimingToolbox/questionnaires/make.html">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/background.css?v=1.0">
+  <link rel="stylesheet" href="../css/teach.css">
+  <link rel="stylesheet" href="../css/questionnaires.css">
+</head>
+<body>
+  <main class="teach qs qs-make">
+    <nav class="teach-bar"><a href="../index.html">&larr; PrimingToolbox</a><a href="index.html">All questionnaires</a></nav>
+    <h1>Make your own questionnaire</h1>
+    <p class="teach-sub">Take tested questions, add your own, send a link.</p>
+
+    <label class="qs-row" for="mk-title">Name</label>
+    <input id="mk-title" type="text" maxlength="120" placeholder="For example: How do you learn?">
+
+    <h2>1. Tested questions from the public pool</h2>
+    <div class="qs-pick">
+      <select id="mk-topic" aria-label="Topic"><option value="">Choose a topic</option></select>
+      <select id="mk-scale" aria-label="What to measure" disabled><option value="">What to measure</option></select>
+      <select id="mk-many" aria-label="How many questions"><option value="4">4 questions</option><option value="6">6 questions</option><option value="10" selected>10 questions</option></select>
+      <button id="mk-add" class="btn btn-secondary" type="button" disabled>Add</button>
+    </div>
+    <ul id="mk-taken" class="qs-taken"></ul>
+
+    <h2>2. Your own questions</h2>
+    <label class="qs-row" for="mk-own">One in each line. Begin a line with (-) when agreeing means less of what you measure.</label>
+    <textarea id="mk-own" rows="5"></textarea>
+
+    <h2>3. The answers</h2>
+    <div class="qs-pick"><select id="mk-answers" aria-label="The answers"></select></div>
+    <textarea id="mk-custom" rows="4" hidden aria-label="Your own answers, one in each line, the lowest first"></textarea>
+    <label class="qs-row" for="mk-say">What people read before they begin</label>
+    <textarea id="mk-say" rows="3"></textarea>
+    <p class="qs-pick"><label class="qs-see"><input id="mk-result" type="checkbox" checked> participants see their result</label> <label class="qs-see"><input id="mk-mix" type="checkbox"> another order for everybody</label></p>
+
+    <div class="teach-run">
+      <button id="mk-copy" class="btn btn-primary" type="button">Copy the link</button>
+      <button id="mk-print" class="btn btn-secondary" type="button">Print it</button>
+      <button id="mk-key" class="btn btn-secondary" type="button">Print it with the key</button>
+      <span id="mk-note" class="qs-left" role="status"></span>
+      <span class="teach-off">The whole questionnaire is inside the link. Keep the link: we do not store it. The answers stay with the person who fills it in, who can send you the file.</span>
+    </div>
+
+    <h2>This is how it looks</h2>
+    <div id="mk-see"></div>
+  </main>
+  <footer class="site-footer">
+    &copy; Shir Sivroni<span class="sep">|</span><a href="../teach/index.html">For teachers</a><span class="sep">|</span><a href="../what-is-saved.html">What is saved</a><span class="fb-link"><span class="sep">|</span><a href="../feedback.html?from=make%20a%20questionnaire">What should we improve?</a></span>
+  </footer>
+  <script src="../js/questionnaires_fab.js"></script>
+  <script>
+  (async function () {
+    'use strict';
+    const Q = window.Questionnaires, el = Q.el, $ = id => document.getElementById(id), KEY = 'ptbx_questionnaire_draft';
+    const five = (...w) => w.map((x, i) => [x, i + 1]);
+    const ANSWERS = {
+      accurate: ['Very inaccurate to very accurate (5)', Q.ACC, Q.SAY],
+      agree5: ['Strongly disagree to strongly agree (5)', five('Strongly disagree', 'Disagree', 'Neither agree nor disagree', 'Agree', 'Strongly agree'), 'How much do you agree with each statement?'],
+      agree7: ['Strongly disagree to strongly agree (7)', five('Strongly disagree', 'Disagree', 'Slightly disagree', 'Neither agree nor disagree', 'Slightly agree', 'Agree', 'Strongly agree'), 'How much do you agree with each statement?'],
+      often: ['Never to always (5)', five('Never', 'Rarely', 'Sometimes', 'Often', 'Always'), 'How often is this true for you?'],
+      much: ['Not at all to extremely (5)', five('Not at all', 'A little', 'Moderately', 'Very', 'Extremely'), 'How much is this true for you?'],
+      yes: ['No or yes', [['No', 0], ['Yes', 1]], 'Please answer each question with yes or no.'],
+      custom: ['My own answers', null, '']
+    };
+    await Q.load(); const T = Q.topics(), pool = Q.list().filter(r => r.kind === 'scale'); let taken = [], said = false;
+    Object.keys(T).filter(k => pool.some(r => r.t.includes(k))).forEach(k => $('mk-topic').append(el('option', { value: k }, T[k].name)));
+    Object.keys(ANSWERS).forEach(k => $('mk-answers').append(el('option', { value: k }, ANSWERS[k][0]))); $('mk-say').value = ANSWERS.accurate[2];
+    $('mk-topic').addEventListener('change', () => {
+      const R = pool.filter(r => r.t.includes($('mk-topic').value)).sort((a, b) => a.n.localeCompare(b.n)); $('mk-scale').replaceChildren(...R.map(r => el('option', { value: r.id }, r.n))); $('mk-scale').disabled = $('mk-add').disabled = !R.length;
+    });
+    $('mk-add').addEventListener('click', async () => {
+      const r = pool.find(x => x.id === $('mk-scale').value), many = +$('mk-many').value, v = r.v.slice().sort((a, b) => Math.abs(a[2] - Math.max(many, 10)) - Math.abs(b[2] - Math.max(many, 10)))[0], s = (await Q.get('ipip/' + v[0] + '.json'))[v[1]];
+      /* as many reversed as straight ones, as far as there are both */
+      const up = s.i.filter(x => !(x & 1)), down = s.i.filter(x => x & 1), L = []; while (L.length < many && (up.length || down.length)) { if (up.length) L.push(up.shift()); if (L.length < many && down.length) L.push(down.shift()); }
+      taken = taken.filter(t => t[0] !== r.n); taken.push([r.n, L]); draw();
+    });
+    const own = () => $('mk-own').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 100);
+    const options = () => { const k = $('mk-answers').value; if (ANSWERS[k][1]) return ANSWERS[k][1]; const L = $('mk-custom').value.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 11); return L.length > 1 ? L.map((x, i) => [x, i + 1]) : null; };
+    const made = () => ({ t: $('mk-title').value.trim() || 'Questionnaire', s: $('mk-say').value.trim(), o: options(), x: taken, own: own(), r: $('mk-result').checked ? 1 : 0, m: $('mk-mix').checked ? 1 : 0 });
+    let wait, last = null;
+    function draw() {
+      $('mk-taken').replaceChildren(...taken.map(t => el('li', {}, el('span', {}, t[0] + ', ' + Q.count(t[1].length, 'question')), el('button', { type: 'button', on: { click: () => { taken = taken.filter(x => x !== t); draw(); } } }, 'remove'))));
+      clearTimeout(wait); wait = setTimeout(async () => {
+        const o = made(), n = o.own.length + o.x.reduce((a, t) => a + t[1].length, 0), ready = !!(n && o.o); ['mk-copy', 'mk-print', 'mk-key'].forEach(i => { $(i).disabled = !ready; });
+        $('mk-note').textContent = !n ? 'Add a first question' : !o.o ? 'Write at least two answers' : Q.count(n, 'question');
+        try { localStorage.setItem(KEY, JSON.stringify({ ...o, a: $('mk-answers').value, c: $('mk-custom').value, title: $('mk-title').value, text: $('mk-own').value })); } catch (e) { /* no room: the draft is simply not kept */ }
+        last = ready ? await Q.fromLink(o) : null; if (last) Q.fill($('mk-see'), last, { result: !!o.r }); else $('mk-see').replaceChildren(el('p', { class: 'teach-note' }, 'Nothing yet.'));
+      }, 150);
+    }
+    const link = async () => new URL('index.html#m=' + await Q.pack(made()), location.href).href;
+    $('mk-copy').addEventListener('click', async () => { const u = await link(); Q.copy(u, $('mk-copy')); window.madeLink = u; });
+    $('mk-print').addEventListener('click', () => Q.print(last, false)); $('mk-key').addEventListener('click', () => Q.print(last, true));
+    $('mk-answers').addEventListener('change', () => { const a = ANSWERS[$('mk-answers').value]; $('mk-custom').hidden = !!a[1]; if (!said && a[2]) $('mk-say').value = a[2]; draw(); });
+    $('mk-say').addEventListener('input', () => { said = true; draw(); }); ['mk-title', 'mk-own', 'mk-custom'].forEach(i => $(i).addEventListener('input', draw)); ['mk-result', 'mk-mix'].forEach(i => $(i).addEventListener('change', draw));
+    try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { taken = d.x || []; $('mk-title').value = d.title || ''; $('mk-own').value = d.text || ''; $('mk-answers').value = d.a || 'accurate'; $('mk-custom').value = d.c || ''; $('mk-custom').hidden = d.a !== 'custom'; $('mk-say').value = d.s || ''; $('mk-result').checked = d.r !== 0; $('mk-mix').checked = !!d.m; } } catch (e) { /* no draft */ }
+    draw();
+  })();
+  </script>
+
+<!-- page-load counter; GitHub publishes no analytics for Pages. Source: PRIMING_TOOLBOX/TOOLS/build_beacon.py -->
+<script src="https://shir-openu.github.io/beacon.js" defer></script>
+</body>
+</html>

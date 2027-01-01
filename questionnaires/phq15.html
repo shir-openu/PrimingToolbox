@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="author" content="Dr. Shir Sivroni">
+  <title>PHQ-15, Patient Health Questionnaire-15 (Physical Symptoms): free online, with the score | PrimingToolbox</title>
+  <meta name="description" content="Patient Health Questionnaire-15 (Physical Symptoms) (PHQ-15). Fifteen common physical symptoms, rated for how much each bothered the person during the past four weeks. 15 questions, about 3 min. Fill it in online, see the score, print it or send it as a link. Free, no account, nothing is saved.">
+  <link rel="canonical" href="https://shir-openu.github.io/PrimingToolbox/questionnaires/phq15.html">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/background.css?v=1.0">
+  <link rel="stylesheet" href="../css/teach.css">
+  <link rel="stylesheet" href="../css/questionnaires.css">
+</head>
+<body>
+  <main class="teach qs">
+    <nav class="teach-bar"><a href="../index.html">&larr; PrimingToolbox</a><a href="index.html" id="qs-all" hidden>All questionnaires</a><a href="make.html">Make your own</a></nav>
+
+    <section id="qs-search" hidden>
+      <h1>Questionnaires</h1>
+      <p class="teach-sub">Find one, fill it in, print it or send it as a link. Free, and nothing is saved.</p>
+      <div class="qs-find">
+        <input id="qs-ask" type="search" placeholder="What do you want to measure? For example: anxiety, self-esteem, empathy" aria-label="What do you want to measure?" autocomplete="off">
+        <div class="qs-filters">
+          <label>Topic <select id="qs-topic"><option value="">all</option></select></label>
+          <label>For <select id="qs-use"><option value="">everybody</option><option value="clinic">the clinic</option><option value="research">research</option><option value="teaching">teaching</option></select></label>
+          <label>Length <select id="qs-most"><option value="">any</option><option value="5">up to 5 questions</option><option value="10">up to 10</option><option value="20">up to 20</option></select></label>
+        </div>
+      </div>
+      <p id="qs-count" class="teach-note" role="status"></p>
+      <div id="qs-list"></div>
+      <p class="qs-buttons"><button id="qs-more" class="btn btn-secondary" type="button" hidden>Show more</button></p>
+    </section>
+
+    <section id="qs-one" data-id="phq15"><h1>Patient Health Questionnaire-15 (Physical Symptoms) (PHQ-15)</h1>
+<p class="teach-sub">somatic symptom severity</p>
+<p>Fifteen common physical symptoms, rated for how much each bothered the person during the past four weeks. 15 questions, about 3 min. Fill it in online, see the score, print it or send it as a link. Free, no account, nothing is saved.</p>
+<p>Question 4 is for women only, others leave it open.</p>
+<h2>The questions</h2>
+<p>During the past 4 weeks, how much have you been bothered by any of the following problems?</p>
+<ol><li>Stomach pain</li><li>Back pain</li><li>Pain in your arms, legs, or joints (knees, hips, etc.)</li><li>Menstrual cramps or other problems with your periods (women only)</li><li>Headaches</li><li>Chest pain</li><li>Dizziness</li><li>Fainting spells</li><li>Feeling your heart pound or race</li><li>Shortness of breath</li><li>Pain or problems during sexual intercourse</li><li>Constipation, loose bowels, or diarrhea</li><li>Nausea, gas, or indigestion</li><li>Feeling tired or having low energy</li><li>Trouble sleeping</li></ol>
+<p>Answers: Not bothered at all, Bothered a little, Bothered a lot.</p>
+<h2>How it is scored</h2><p>Not bothered at all = 0, Bothered a little = 1, Bothered a lot = 2.</p><p>Total: sum of 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15; from 0 to 30.</p><p>5-9 low, 10-14 medium, 15-30 high.</p>
+<h2>Where it comes from, and may I use it?</h2><p>&ldquo;No permission required to reproduce, translate, display or distribute.&rdquo; <a href="https://www.phqscreeners.com/images/sites/g/files/g10060481/f/201412/English_0%20(1).pdf">The page of the owner</a></p><p>Developed by Drs. Robert L. Spitzer, Janet B.W. Williams, Kurt Kroenke and colleagues, with an educational grant from Pfizer Inc.</p><p></p></section>
+  </main>
+  <footer class="site-footer">
+    &copy; Shir Sivroni<span class="sep">|</span><a href="../teach/index.html">For teachers</a><span class="sep">|</span><a href="../what-is-saved.html">What is saved</a><span class="fb-link"><span class="sep">|</span><a href="../feedback.html?from=questionnaires">What should we improve?</a></span>
+  </footer>
+  <script src="../js/questionnaires_fab.js"></script>
+  <script>
+  (async function () {
+    'use strict';
+    const Q = window.Questionnaires, el = Q.el, $ = id => document.getElementById(id), P = new URLSearchParams(location.search), STEP = 24;
+    const USE = { clinic: 'clinic', research: 'research', teaching: 'teaching' };
+    /* ---- made by somebody with "Make your own": everything is in the link */
+    if (location.hash.startsWith('#m=')) {
+      $('qs-search').hidden = true; const o = await Q.unpack(location.hash.slice(3)).catch(() => null), host = $('qs-one'); host.hidden = false;
+      if (!o || !Array.isArray(o.o)) { host.append(el('h1', {}, 'This link is not complete'), el('p', {}, 'Please copy the whole link once more.')); return; }
+      const q = await Q.fromLink(o), box = el('div'); document.title = q.name; document.querySelector('.teach-bar').hidden = true;
+      host.append(el('h1', {}, q.name), box, el('p', { class: 'teach-note' }, 'A questionnaire that somebody made with PrimingToolbox. Nothing is sent or saved.')); Q.fill(box, q, { result: o.r !== 0, mix: !!o.m }); return;
+    }
+    await Q.load(); const T = Q.topics(); let shown = STEP;
+    const card = r => el('a', { class: 'qs-card' + (r.link ? ' qs-away' : ''), href: !r.link && r.kind !== 'scale' ? r.id + '.html' : 'index.html?q=' + encodeURIComponent(r.id) },
+      el('b', {}, r.s ? r.s + ', ' + r.n : r.n), el('span', { class: 'qs-what' }, r.m || (r.v.length > 1 ? r.v.length + ' versions, ' + Math.min(...r.v.map(v => v[2])) + ' to ' + Math.max(...r.v.map(v => v[2])) + ' questions' : 'personality scale')),
+      el('span', { class: 'qs-facts' }, [r.link ? 'at its owner' : r.v ? 'public domain' : Q.count(r.k, 'question') + ', ' + r.min + ' min', r.kind !== 'scale' && r.u.map(u => USE[u] || u).join(', '), r.cited && 'cited ' + r.cited.toLocaleString('en-US') + ' times'].filter(Boolean).join(' \u00b7 ')));
+    const ID = $('qs-one').dataset.id || P.get('q');              // phq9.html and its sisters hold the number of their questionnaire, and its text for whoever reads without a program
+    if (ID) return one(ID, P.get('v'), P.get('for') === 'participant');
+    Object.keys(T).forEach(k => $('qs-topic').append(el('option', { value: k }, T[k].name)));
+    $('qs-ask').value = P.get('find') || ''; if (P.get('topic')) $('qs-topic').value = P.get('topic');
+    function draw() {
+      const R = Q.find($('qs-ask').value, $('qs-topic').value, $('qs-use').value, +$('qs-most').value || 0);
+      $('qs-count').textContent = R.length ? Q.count(R.length, 'questionnaire') : 'Nothing found. Try another word, or '; if (!R.length) $('qs-count').append(el('a', { href: '../feedback.html?from=questionnaires' }, 'tell us what is missing'), '.');
+      $('qs-list').replaceChildren(...R.slice(0, shown).map(card)); $('qs-more').hidden = R.length <= shown;
+    }
+    let wait; const again = () => { shown = STEP; clearTimeout(wait); wait = setTimeout(draw, 90); };
+    $('qs-ask').addEventListener('input', () => { again(); Q.moreText().then(again, () => {}); }); ['qs-topic', 'qs-use', 'qs-most'].forEach(i => $(i).addEventListener('change', again));
+    $('qs-more').addEventListener('click', () => { shown += STEP * 2; draw(); }); draw();
+
+    async function one(id, version, guest) {
+      $('qs-search').hidden = true; $('qs-all').hidden = false; const host = $('qs-one'); host.hidden = false;
+      const d = await Q.open(id, version).catch(() => null);
+      host.replaceChildren();
+      if (!d) { host.append(el('h1', {}, 'Not found'), el('p', {}, el('a', { href: 'index.html' }, 'All questionnaires'))); return; }
+      const { r, q, v } = d, name = r.s ? r.n + ' (' + r.s + ')' : r.n; document.title = name + ' | PrimingToolbox';
+      if (!q) { host.append(el('h1', {}, name), el('p', { class: 'teach-sub' }, r.m), el('p', {}, r.why), el('p', {}, el('a', { class: 'btn btn-primary', href: r.link, target: '_blank', rel: 'noopener' }, /doi\.org/.test(r.link) ? 'Go to the article' : 'Go to its owner')));
+        const like = r.t.flatMap(t => Q.find('', t)).filter((x, i, a) => !x.link && a.indexOf(x) === i).slice(0, 4); if (like.length) host.append(el('h2', {}, 'Free here, on the same topic'), el('div', { class: 'qs-cards' }, like.map(card))); return; }
+      const box = el('div', { id: 'qs-fill' });
+      if (guest) { document.querySelector('.teach-bar').hidden = true; host.append(el('h1', {}, r.s && P.get('name') !== 'on' ? 'Questionnaire' : name), box, el('p', { class: 'teach-note' }, q.credit || '')); Q.fill(box, q, { result: P.get('result') !== 'off', mix: P.get('mix') === 'on' }); return; }
+      const link = result => { const u = new URL('index.html', location.href); u.search = new URLSearchParams({ q: id, ...(v ? { v: v[0] + '.' + v[1] } : {}), for: 'participant', ...(result ? {} : { result: 'off' }) }); return u.href; };
+      const see = el('input', { type: 'checkbox', checked: true }), bCopy = el('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => Q.copy(link(see.checked), bCopy) } }, 'Copy the link for participants');
+      host.append(el('h1', {}, name), el('p', { class: 'teach-sub' }, r.m || 'personality scale'), el('ul', { class: 'teach-facts' }, [Q.count(q.items.length, 'question'), 'about ' + (r.v ? Math.max(1, Math.round(q.items.length * 7 / 60)) : r.min) + ' min', q.alpha && 'reliability (alpha) ' + q.alpha, { A: 'free for every use', B: 'free, with conditions' }[q.licence.class], r.cited && 'cited ' + r.cited.toLocaleString('en-US') + ' times'].filter(Boolean).map(t => el('li', {}, t))),
+        r.v && r.v.length > 1 && el('p', {}, el('label', {}, 'Version ', el('select', { on: { change: e => { location.search = '?q=' + encodeURIComponent(id) + '&v=' + e.target.value; } } }, r.v.map(x => el('option', { value: x[0] + '.' + x[1], selected: x === v }, x[2] + ' questions' + (x[3] ? ', alpha ' + x[3] : '') + (x[4] ? ', ' + x[4] : '')))))) || '',
+        q.caution ? el('p', { class: 'qs-caution' }, q.caution) : '',
+        el('div', { class: 'teach-run' }, el('a', { class: 'btn btn-primary', href: '#qs-fill' }, 'Fill it in'), el('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => Q.print(q, false) } }, 'Print it'), el('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => Q.print(q, true) } }, 'Print it with the key'), bCopy, el('label', { class: 'qs-see' }, see, ' participants see their result')),
+        el('details', {}, el('summary', {}, 'How it is scored'), ...Q.keyText(q)),
+        el('details', {}, el('summary', {}, 'Where it comes from, and may I use it?'), el('p', {}, '\u201c' + q.licence.quote + '\u201d ', el('a', { href: q.licence.url, target: '_blank', rel: 'noopener' }, 'The page of the owner')), q.licence.conditions ? el('p', {}, q.licence.conditions) : '', q.credit ? el('p', {}, 'Credit: ' + q.credit) : '', el('p', {}, q.reference.text + ' ', q.reference.doi ? el('a', { href: 'https://doi.org/' + q.reference.doi, target: '_blank', rel: 'noopener' }, 'doi.org/' + q.reference.doi) : '')),
+        el('h2', {}, 'The questionnaire'), box); Q.fill(box, q, {});
+    }
+  })();
+  </script>
+
+<!-- page-load counter; GitHub publishes no analytics for Pages. Source: PRIMING_TOOLBOX/TOOLS/build_beacon.py -->
+<script src="https://shir-openu.github.io/beacon.js" defer></script>
+</body>
+</html>

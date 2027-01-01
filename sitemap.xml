@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
+  PREVIOUS VERSION ON GITHUB (before the questionnaires and the community, 2027-01-01):
+      https://github.com/shir-openu/PrimingToolbox/blob/57e2d76/sitemap.xml
+-->
+<!--
   PREVIOUS VERSION ON GITHUB (before the page with all experiments, 2027-01-01):
       https://github.com/shir-openu/PrimingToolbox/blob/e892107/sitemap.xml
 -->
@@ -13,4 +17,43 @@
   <url><loc>https://shir-openu.github.io/PrimingToolbox/teach/word-fragments.html</loc></url>
   <url><loc>https://shir-openu.github.io/PrimingToolbox/article/abcd-framework.html</loc></url>
   <url><loc>https://shir-openu.github.io/PrimingToolbox/what-is-saved.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/make.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/phq9.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/swls.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/gad7.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/nasatlx.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/mspss.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/gds15.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/audit.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/iri.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/tipi.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/briefcope.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/sus.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/lotr.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/bisbas.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/pcl5.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/who5.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/asrs6.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/phq15.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/k10.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/ncs6.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/rses.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/scssf.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-bfas.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-bfm100.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-bfm50.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-via.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-viar.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-ei.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-hexaco.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-ipc.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-neo.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-neo120.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-neo60.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-mini.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-mini6.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-core.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-orvis.html</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/community.html</loc></url>
 </urlset>

@@ -37,6 +37,51 @@ Checked on 1 January 2027.
 - [Serial position](https://shir-openu.github.io/PrimingToolbox/?open=serial-position): Reads lists of words, then recalls them. Study: Murdock, 1962.
 - [Anchoring](https://shir-openu.github.io/PrimingToolbox/?open=anchoring): Is the percentage more or less than this number? Then estimates it. Study: Tversky and Kahneman, 1974.
 
+## Questionnaires
+
+- [Library of 388 questionnaires and scales](https://shir-openu.github.io/PrimingToolbox/questionnaires/): search by what you want to measure. 307 can be filled in there and give their score; for 81 others, which their owners do not allow to copy, it leads to the owner or to the article. Free, nothing is saved.
+- [Make your own questionnaire](https://shir-openu.github.io/PrimingToolbox/questionnaires/make.html): questions of a public pool and your own, sent as a link.
+- [PHQ-9, Patient Health Questionnaire-9](https://shir-openu.github.io/PrimingToolbox/questionnaires/phq9.html): depression severity, 10 questions
+- [SWLS, Satisfaction with Life Scale](https://shir-openu.github.io/PrimingToolbox/questionnaires/swls.html): global life satisfaction, 5 questions
+- [GAD-7, Generalized Anxiety Disorder 7-item scale](https://shir-openu.github.io/PrimingToolbox/questionnaires/gad7.html): anxiety severity, 7 questions
+- [NASA-TLX (raw), NASA Task Load Index, raw version](https://shir-openu.github.io/PrimingToolbox/questionnaires/nasatlx.html): subjective workload of a task, 6 questions
+- [MSPSS, Multidimensional Scale of Perceived Social Support](https://shir-openu.github.io/PrimingToolbox/questionnaires/mspss.html): support from family, friends and one special person, 12 questions
+- [GDS-15, Geriatric Depression Scale, Short Form](https://shir-openu.github.io/PrimingToolbox/questionnaires/gds15.html): depressive symptoms in older adults, 15 questions
+- [AUDIT, Alcohol Use Disorders Identification Test (self-report version)](https://shir-openu.github.io/PrimingToolbox/questionnaires/audit.html): hazardous and harmful alcohol use, 10 questions
+- [IRI, Interpersonal Reactivity Index](https://shir-openu.github.io/PrimingToolbox/questionnaires/iri.html): dispositional empathy (four facets), 28 questions
+- [TIPI, Ten-Item Personality Inventory](https://shir-openu.github.io/PrimingToolbox/questionnaires/tipi.html): Big Five personality dimensions, 10 questions
+- [Brief COPE, Brief COPE](https://shir-openu.github.io/PrimingToolbox/questionnaires/briefcope.html): coping strategies (14 two-item scales), 28 questions
+- [SUS, System Usability Scale](https://shir-openu.github.io/PrimingToolbox/questionnaires/sus.html): perceived usability of a system, 10 questions
+- [LOT-R, Life Orientation Test-Revised](https://shir-openu.github.io/PrimingToolbox/questionnaires/lotr.html): dispositional optimism versus pessimism, 10 questions
+- [BIS/BAS, BIS/BAS Scales (Carver & White)](https://shir-openu.github.io/PrimingToolbox/questionnaires/bisbas.html): sensitivity of the behavioral inhibition (avoidance) and behavioral activation (approach) systems, 24 questions
+- [PCL-5, PTSD Checklist for DSM-5](https://shir-openu.github.io/PrimingToolbox/questionnaires/pcl5.html): PTSD symptoms (DSM-5), 20 questions
+- [WHO-5, The World Health Organization-Five Well-Being Index](https://shir-openu.github.io/PrimingToolbox/questionnaires/who5.html): current mental well-being, 5 questions
+- [ASRS v1.1 Screener, Adult ADHD Self-Report Scale v1.1, 6-Question Screener](https://shir-openu.github.io/PrimingToolbox/questionnaires/asrs6.html): symptoms consistent with adult ADHD (screening), 6 questions
+- [PHQ-15, Patient Health Questionnaire-15 (Physical Symptoms)](https://shir-openu.github.io/PrimingToolbox/questionnaires/phq15.html): somatic symptom severity, 15 questions
+- [K10 / K6, Kessler Psychological Distress Scale (K10) with its six-item short form (K6)](https://shir-openu.github.io/PrimingToolbox/questionnaires/k10.html): non-specific psychological distress in the past 30 days, 10 questions
+- [NCS-6, Need for Cognition Scale - 6 items](https://shir-openu.github.io/PrimingToolbox/questionnaires/ncs6.html): need for cognition: the tendency to engage in and enjoy effortful thinking, 6 questions
+- [RSES, Rosenberg Self-Esteem Scale](https://shir-openu.github.io/PrimingToolbox/questionnaires/rses.html): global self-esteem, 10 questions
+- [SCS-SF, Self-Compassion Scale - Short Form](https://shir-openu.github.io/PrimingToolbox/questionnaires/scssf.html): self-compassion, 12 questions
+- [Big Five Aspect Scales (BFAS), 100 items](https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-bfas.html): ten aspects of the five big traits, 100 questions
+- [Big Five, 100 items (IPIP)](https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-bfm100.html): the five big traits of personality, 100 questions
+- [Big Five, 50 items (IPIP)](https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-bfm50.html): the five big traits of personality, 50 questions
+- [Character strengths (IPIP), 213 items](https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-via.html): 24 strengths of character, 213 questions
+- [Character strengths, short (IPIP-VIA-R), 96 items](https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-viar.html): 24 strengths of character, short, 96 questions
+- [Emotional intelligence, seven parts, 68 items](https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-ei.html): attention to emotions, empathy, expressing feelings, 68 questions
+- [HEXACO scales (IPIP), 240 items](https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-hexaco.html): six traits of personality and their 24 facets, 240 questions
+- [IPIP Interpersonal Circumplex, 32 items](https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-ipc.html): eight styles of dealing with people, 32 questions
+- [IPIP-NEO, 300 items](https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-neo.html): the five big traits and their 30 facets, long, 300 questions
+- [IPIP-NEO-120](https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-neo120.html): the five big traits and their 30 facets, 120 questions
+- [IPIP-NEO-60](https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-neo60.html): the five big traits and their 30 facets, short, 60 questions
+- [Mini-IPIP, 20 items](https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-mini.html): the five big traits of personality, short, 20 questions
+- [Mini-IPIP6, 24 items](https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-mini6.html): six traits of personality, short, 24 questions
+- [Three core strengths, 18 items](https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-core.html): positivity, dependability, mastery, 18 questions
+- [Vocational interests (ORVIS), 92 items](https://shir-openu.github.io/PrimingToolbox/questionnaires/ipip-orvis.html): eight kinds of interests in work, 92 questions
+
+## Community
+
+- [Community](https://shir-openu.github.io/PrimingToolbox/community.html): vote for the next experiment, ask, answer. No account.
+
 ## Questions
 
 ### Can I run the Stroop test online with my class?
@@ -70,3 +115,8 @@ It is made for teaching. A researcher can build a design here and try it. A brow
 ### What is priming?
 
 The definition used here asks for three things. Association: A and B are related (positively, negatively, or neutrally). Secondariness: A is not required to establish the baseline outcome C. Modulation: the presence of A shifts the outcome from C to D. A is the prime and B is the target. More in [the ABCD framework](https://shir-openu.github.io/PrimingToolbox/article/abcd-framework.html).
+
+<!--
+  PREVIOUS VERSION ON GITHUB (before the questionnaires and the community, 2027-01-01):
+      https://github.com/shir-openu/PrimingToolbox/blob/57e2d76/llms.txt
+-->

@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!--
+  PREVIOUS VERSION ON GITHUB (before the page with all experiments, 2027-01-01):
+      https://github.com/shir-openu/PrimingToolbox/blob/e892107/sitemap.xml
+-->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://shir-openu.github.io/PrimingToolbox/</loc></url>
+  <url><loc>https://shir-openu.github.io/PrimingToolbox/experiments.html</loc></url>
   <url><loc>https://shir-openu.github.io/PrimingToolbox/teach/</loc></url>
   <url><loc>https://shir-openu.github.io/PrimingToolbox/teach/stroop.html</loc></url>
   <url><loc>https://shir-openu.github.io/PrimingToolbox/teach/semantic-priming.html</loc></url>

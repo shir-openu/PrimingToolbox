@@ -6,6 +6,8 @@ and without installing anything.
 
 **Live:** <https://shir-openu.github.io/PrimingToolbox/>
 
+**All 21 experiments on one page:** <https://shir-openu.github.io/PrimingToolbox/experiments.html>
+
 ## Why
 
 Running a priming study normally means either writing a bespoke experiment from scratch or
@@ -72,3 +74,5 @@ The ABCD framework behind the repetition/priming templates is written up in
 ## License
 
 [MIT](LICENSE) © Shir Sivroni
+
+<!-- PREVIOUS VERSION ON GITHUB (before the page with all experiments, 2027-01-01): https://github.com/shir-openu/PrimingToolbox/blob/e892107/README.md -->

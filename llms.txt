@@ -1,0 +1,72 @@
+# PrimingToolbox
+
+> PrimingToolbox is a free website where a class takes part in classic psychology experiments and then looks at its own numbers. No account, nothing to install, no advertising. It was built by Dr. Shir Sivroni, The Open University of Israel.
+
+Page for people: https://shir-openu.github.io/PrimingToolbox/experiments.html
+Checked on 1 January 2027.
+
+## Lessons for a class
+
+- [All lessons](https://shir-openu.github.io/PrimingToolbox/teach/): four experiments with a lesson plan of about 15 minutes and a worksheet to print, for AP, IB, A-level and introductory psychology
+- [Stroop task](https://shir-openu.github.io/PrimingToolbox/teach/stroop.html)
+- [Semantic priming](https://shir-openu.github.io/PrimingToolbox/teach/semantic-priming.html)
+- [Masked lexical decision](https://shir-openu.github.io/PrimingToolbox/teach/masked-priming.html)
+- [Word fragments (repetition priming, implicit memory)](https://shir-openu.github.io/PrimingToolbox/teach/word-fragments.html)
+
+## The 21 experiments
+
+- [Stroop task](https://shir-openu.github.io/PrimingToolbox/?open=stroop): Presses the key of the ink color and ignores the word. In English, or in two of eight languages. Study: Stroop, 1935.
+- [Semantic priming](https://shir-openu.github.io/PrimingToolbox/?open=semantic): A word flashes, then letters appear: are they a real word? Study: Meyer and Schvaneveldt, 1971; Neely, 1977.
+- [Masked lexical decision](https://shir-openu.github.io/PrimingToolbox/?open=masked): The same question, after a word that was on the screen for about a twentieth of a second. Study: Forster and Davis, 1984.
+- [Word fragments (repetition priming, implicit memory)](https://shir-openu.github.io/PrimingToolbox/?open=repetition): Rates six words, then completes words with missing letters, such as E _ E _ H A N T. Study: Tulving, Schacter and Stark, 1982.
+- [Number priming](https://shir-openu.github.io/PrimingToolbox/?open=number-priming): Is the number larger or smaller than 5? Another number flashed just before it. Study: Dehaene et al., 1998.
+- [Subliminal priming](https://shir-openu.github.io/PrimingToolbox/?open=subliminal): Are the letters a real word? Before them a word is shown for about 33 ms between two masks. Study: Marcel, 1983.
+- [Affect misattribution (AMP)](https://shir-openu.github.io/PrimingToolbox/?open=amp): Sees a picture with a feeling, then judges whether an unfamiliar character is pleasant. Study: Payne et al., 2005.
+- [Evaluative conditioning](https://shir-openu.github.io/PrimingToolbox/?open=evaluative): Sees shapes together with pleasant or unpleasant words, then rates the shapes. Study: Hofmann et al., 2010 (review).
+- [Affective priming](https://shir-openu.github.io/PrimingToolbox/?open=affective): Is the adjective positive or negative? A word with a feeling came before it. Study: Fazio et al., 1986.
+- [Negative priming](https://shir-openu.github.io/PrimingToolbox/?open=negative): Answers to the green letter and ignores the red one. Study: Tipper, 1985.
+- [Syntactic priming](https://shir-openu.github.io/PrimingToolbox/?open=syntactic): Reads a sentence, then chooses how to describe a new event. Study: Bock, 1986.
+- [Goal priming](https://shir-openu.github.io/PrimingToolbox/?open=goal): Builds sentences, then works on anagrams for as long as they like. Study: Bargh and Gollwitzer, 1994.
+- [Moral priming](https://shir-openu.github.io/PrimingToolbox/?open=moral): Recalls moral rules, then judges situations. Study: Aquino et al., 2009.
+- [Social priming](https://shir-openu.github.io/PrimingToolbox/?open=social): Builds sentences from scrambled words. Study: Bargh, Chen and Burrows, 1996. A later study found the effect only when the experimenters expected it: Doyen et al., 2012.
+- [Money priming](https://shir-openu.github.io/PrimingToolbox/?open=money): Builds sentences, some of them about money, then works on a puzzle. Study: Vohs, Mead and Goode, 2006. Three later experiments found no consistent effect: Caruso et al., 2017.
+- [Advertising priming](https://shir-openu.github.io/PrimingToolbox/?open=advertising): Judges faces in scenes where a brand stands by, then chooses a product. Study: Ferraro, Bettman and Chartrand, 2009.
+- [False memory (DRM lists)](https://shir-openu.github.io/PrimingToolbox/?open=false-memory): Reads lists of words, then says which words were in them. Study: Roediger and McDermott, 1995.
+- [Decision framing](https://shir-openu.github.io/PrimingToolbox/?open=framing): Reads short problems and chooses a plan. Study: Tversky and Kahneman, 1981.
+- [Levels of processing](https://shir-openu.github.io/PrimingToolbox/?open=levels-of-processing): Answers questions about words, then takes a memory test that was not announced. Study: Craik and Tulving, 1975.
+- [Serial position](https://shir-openu.github.io/PrimingToolbox/?open=serial-position): Reads lists of words, then recalls them. Study: Murdock, 1962.
+- [Anchoring](https://shir-openu.github.io/PrimingToolbox/?open=anchoring): Is the percentage more or less than this number? Then estimates it. Study: Tversky and Kahneman, 1974.
+
+## Questions
+
+### Can I run the Stroop test online with my class?
+
+Yes. There is a [ready lesson](https://shir-openu.github.io/PrimingToolbox/teach/stroop.html) with a link for the class: 48 trials, about two minutes, and every student sees two averages to compare.
+
+### How does it go in class?
+
+Send the class one link. Everybody does the experiment at a computer with a keyboard, not on a phone. The results appear at the end and can be downloaded as a file. Most experiments take a few minutes. Do not say before the run what you expect to happen.
+
+### Which experiments have a lesson plan?
+
+Four: [Stroop](https://shir-openu.github.io/PrimingToolbox/teach/stroop.html), [semantic priming](https://shir-openu.github.io/PrimingToolbox/teach/semantic-priming.html), [masked priming](https://shir-openu.github.io/PrimingToolbox/teach/masked-priming.html) and [word fragments](https://shir-openu.github.io/PrimingToolbox/teach/word-fragments.html). Each has a plan of about 15 minutes, questions to discuss and a worksheet to print. They fit AP Psychology, IB, A-level and introductory courses.
+
+### Can I change an experiment or build my own?
+
+Yes, without programming. In a template you change the words, the timing, the keys and the instructions ([the Stroop template](https://shir-openu.github.io/PrimingToolbox/?edit=stroop), for example). You can also build one [from scratch](https://shir-openu.github.io/PrimingToolbox/build/from-scratch.html) or [draw its timeline](https://shir-openu.github.io/PrimingToolbox/build/timeline.html). You get a link for your participants and a file with every trial.
+
+### Is it free?
+
+Yes, all of it, without an account and without a trial period. The code is open: [GitHub](https://github.com/shir-openu/PrimingToolbox), MIT license.
+
+### What is saved about my students?
+
+The answers, under a random code. No name, no e-mail address, no age, no school, no cookies. With save=off in the link no answers are saved at all, and the students still see their results. Everything is on the page [What is saved](https://shir-openu.github.io/PrimingToolbox/what-is-saved.html).
+
+### Is it good enough for research?
+
+It is made for teaching. A researcher can build a design here and try it. A browser draws about 60 pictures a second, so very short times are not exact; in the masked experiments the site writes down how long the hidden word was really on the screen.
+
+### What is priming?
+
+The definition used here asks for three things. Association: A and B are related (positively, negatively, or neutrally). Secondariness: A is not required to establish the baseline outcome C. Modulation: the presence of A shifts the outcome from C to D. A is the prime and B is the target. More in [the ABCD framework](https://shir-openu.github.io/PrimingToolbox/article/abcd-framework.html).

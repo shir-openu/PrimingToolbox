@@ -1,3 +1,4 @@
+// PREVIOUS VERSION ON GITHUB: https://github.com/shir-openu/PrimingToolbox/blob/before-waves-2027-01-01/tests/class_pages.test.js
 // The pages for teachers (teach/) say what the experiments really do.
 //
 // WHAT THIS GUARDS (2026-12-28). A lesson page tells a teacher how many trials there are, which keys to press
@@ -163,6 +164,19 @@ async function open(browser, address, width) {
     const n = (Buffer.from(pdf).toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
     ok(name + ': the worksheet is one page of paper', n === 1, String(n));
     await p.close();
+  }
+
+  console.log('\n=== a text for other teachers ===');
+  {
+    const p = await open(browser, ROOT + 'teach/index.html', 1200);
+    const r = await p.evaluate(async () => {
+      const got = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async x => { got.push(x); } }, configurable: true });
+      const t = document.getElementById('tell-text'), c = document.getElementById('tell-copy'), m = document.getElementById('tell-mail'); t.value += ' My own words.'; c.click(); await new Promise(f => setTimeout(f, 100));
+      m.addEventListener('click', e => e.preventDefault()); m.click(); return { got, said: c.textContent, mail: decodeURIComponent(m.href), text: t.value };
+    });
+    ok('the text carries the link of the page with its mark, and a teacher may change it', /teach\/\?utm_source=teacher_share/.test(r.text) && r.got.join() === r.text && r.said === 'Copied', JSON.stringify(r).slice(0, 300));
+    ok('the e-mail opens with the same text and without an address', r.mail.startsWith('mailto:?subject=') && r.mail.includes('My own words.'), r.mail.slice(0, 120));
+    ok('no script errors', p.errors.length === 0, p.errors.join()); await p.close();
   }
 
   await browser.close();

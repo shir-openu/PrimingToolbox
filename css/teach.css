@@ -1,3 +1,4 @@
+/* PREVIOUS VERSION ON GITHUB: https://github.com/shir-openu/PrimingToolbox/blob/before-waves-2027-01-01/css/teach.css */
 /* The pages for teachers (teach/) and what-is-saved.html. Load after main.css and background.css.
    Printing: "Print the worksheet" puts only-sheet on the body; an ordinary print gives the whole page, dark on white. */
 
@@ -33,6 +34,9 @@
 .teach details p { margin: 10px 0 2px; }
 .teach-refs p { color: #9aa6b2; font-size: .9rem; line-height: 1.6; overflow-wrap: anywhere; }
 .teach-list { padding-left: 22px; }
+.tell-text { width: 100%; box-sizing: border-box; margin: 4px 0 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(53,214,214,.5); background: rgba(0,0,0,.35);
+  color: #e5e7eb; font: inherit; line-height: 1.6; resize: vertical; }
+.tell-buttons { display: flex; flex-wrap: wrap; gap: 12px; } .tell-buttons .btn { margin: 0; } .tell-buttons [hidden] { display: none; }
 .teach-list li { margin-bottom: 8px; }
 .teach-short { border-left: 3px solid #35d6d6; padding: 12px 18px; background: rgba(17,24,39,.5); border-radius: 0 10px 10px 0; }
 .teach-table { width: 100%; border-collapse: collapse; }
@@ -68,7 +72,7 @@
 @media print {
   body { background: #fff !important; }
   .teach p.teach-sub { color: #111; }
-  .animated-background, .site-footer, .teach-bar, .no-print { display: none !important; }
+  .animated-background, .site-footer, .teach-bar, .tell-text, .tell-buttons, .no-print { display: none !important; }
   .teach { max-width: none; padding: 0; }
   .teach h1, .teach h2, .teach p, .teach li, .teach b, .teach summary, .teach a, .teach-plan .min { color: #111 !important; }
   .teach details { border-color: #999; background: none; }

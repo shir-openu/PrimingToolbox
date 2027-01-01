@@ -1,4 +1,4 @@
-// PREVIOUS VERSION ON GITHUB: https://github.com/shir-openu/PrimingToolbox/blob/before-typed-words-2027-01-01/tests/questionnaires.test.js
+// PREVIOUS VERSION ON GITHUB: https://github.com/shir-openu/PrimingToolbox/blob/before-waves-2027-01-01/tests/questionnaires.test.js
 // The library of questionnaires: every questionnaire can be found, filled in and scored as its authors say, nothing is sent,
 // and no text stands here that its owner does not allow.
 //
@@ -35,6 +35,12 @@ ok('what its owner does not allow stands here only as a link', links.every(r => 
 const page = r => fs.readFileSync(path.join(FOLDER, '..', r.id + '.html'), 'utf8'), plainText = h => h.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<[^>]+>/g, '\n').replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), noPage = full.filter(r => { const h = page(r), t = plainText(h), q = json('q/' + r.id + '.json'); return !h.includes('/questionnaires/' + r.id + '.html">') || !h.includes('data-id="' + r.id + '"') || q.items.some(i => !t.includes(i.text)) || q.scales.some(x => !t.includes(x.name)) || (q.bands || []).some(b => !t.includes(b.word)); });
 ok('every one of them has a page of its own, with all its questions and its key for whoever reads without a program', !noPage.length, noPage.map(r => r.id).join());
 const front = fs.readFileSync(path.join(FOLDER, '..', 'index.html'), 'utf8'); ok('the first page holds them all as plain links', full.every(r => front.includes('<a href="' + r.id + '.html">')) && links.every(r => front.includes('href="' + r.link.replace(/&/g, '&amp;') + '"')));
+{ // the waves of the front page lie behind every page (Shir, 2027-01-01: "very important")
+  const site = path.join(FOLDER, '..', '..'), waves = h => { const a = h.indexOf('<div class="animated-background">'), b = h.indexOf('<main'); return a < 0 ? '' : h.slice(a, b).replace(/\s+/g, ' ').trim(); };
+  const here = fs.readdirSync(path.join(FOLDER, '..')).filter(f => /\.html$/.test(f)).map(f => 'questionnaires/' + f).concat('community.html'), model = waves(fs.readFileSync(path.join(site, 'teach/index.html'), 'utf8'));
+  const without = here.filter(f => waves(fs.readFileSync(path.join(site, f), 'utf8')) !== model);
+  ok('the waves of the front page lie behind every page', (model.match(/class="wave /g) || []).length === 3 && here.length > 30 && !without.length, without.join());
+}
 ok('no word of our own notes stands in the files of the site', full.every(r => !/SOURCES|CHECK|manager|_note/.test(fs.readFileSync(path.join(FOLDER, 'q', r.id + '.json'), 'utf8').replace(/Be an office manager/g, ''))));
 ok('every public scale has its items in the pool', scales.every(r => r.v.every(v => { const s = json('ipip/' + v[0] + '.json')[v[1]]; return s && s.i.length === v[2] && s.i.every(x => bank[x >> 1]); })));
 ok('the page is light: what comes with it is under 130 KB', fs.statSync(path.join(FOLDER, 'index.json')).size < 130000, fs.statSync(path.join(FOLDER, 'index.json')).size);

@@ -1,3 +1,4 @@
+// PREVIOUS VERSION ON GITHUB: https://github.com/shir-openu/PrimingToolbox/blob/before-typed-words-2027-01-01/tests/questionnaires.test.js
 // The library of questionnaires: every questionnaire can be found, filled in and scored as its authors say, nothing is sent,
 // and no text stands here that its owner does not allow.
 //
@@ -59,6 +60,12 @@ const answer = (p, pick) => p.evaluate(async pick => { const F = [...document.qu
     await search(p, ''); const r = await p.evaluate(async () => { const set = async (i, v) => { const e = document.getElementById(i); e.value = v; e.dispatchEvent(new Event('change')); await new Promise(f => setTimeout(f, 150)); return document.getElementById('qs-count').textContent; }; return { all: document.getElementById('qs-count').textContent, clinic: await set('qs-use', 'clinic'), five: await set('qs-most', '5') }; });
     ok('the choices make the list shorter', parseInt(r.all) > parseInt(r.clinic) && parseInt(r.clinic) >= parseInt(r.five || '0'), JSON.stringify(r));
     ok('nothing left the computer except the counter of visits', p.out.every(u => /beacon\.js/.test(u)), p.out.join(' ')); ok('no script errors', !p.errors.length, p.errors.join(' | ')); await p.close();
+
+    /* the public network is slow: what somebody types before the list arrives must not be lost (found on the live page, 2027-01-01) */
+    p = await browser.newPage(); await p.setRequestInterception(true); p.on('request', r => { const u = r.url(); if (/^https?:/.test(u)) return r.abort(); if (/data\/index\.json/.test(u)) return void setTimeout(() => r.continue(), 700); r.continue(); });
+    await p.goto(ROOT + 'questionnaires/index.html', { waitUntil: 'domcontentloaded' }); await p.evaluate(() => { document.getElementById('qs-ask').value = 'anxiety'; });
+    const early2 = await p.evaluate(async () => { const before = document.getElementById('qs-count').textContent; await new Promise(f => setTimeout(f, 1500)); return [before, document.getElementById('qs-ask').value, document.getElementById('qs-count').textContent, document.querySelector('.qs-card b').textContent]; });
+    ok('a word typed before the list arrives stays, and is searched', early2[0] === '' && early2[1] === 'anxiety' && /GAD-7/.test(early2[3]) && !/388/.test(early2[2]), JSON.stringify(early2)); await p.close();
 
     console.log('\n=== filling in and scoring ===');
     p = await open(browser, 'index.html?q=phq9');

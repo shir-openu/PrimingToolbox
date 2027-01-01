@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+<!-- PREVIOUS VERSION ON GITHUB (before typed words were kept while the list loads, 2027-01-01): https://github.com/shir-openu/PrimingToolbox/tree/before-typed-words-2027-01-01/questionnaires -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -58,7 +59,8 @@
     const ID = $('qs-one').dataset.id || P.get('q');              // phq9.html and its sisters hold the number of their questionnaire, and its text for whoever reads without a program
     if (ID) return one(ID, P.get('v'), P.get('for') === 'participant');
     Object.keys(T).forEach(k => $('qs-topic').append(el('option', { value: k }, T[k].name)));
-    $('qs-ask').value = P.get('find') || ''; if (P.get('topic')) $('qs-topic').value = P.get('topic');
+    $('qs-ask').value = $('qs-ask').value || P.get('find') || '';              // somebody may have typed while the list was still on its way
+    if (P.get('topic')) $('qs-topic').value = P.get('topic');
     function draw() {
       const R = Q.find($('qs-ask').value, $('qs-topic').value, $('qs-use').value, +$('qs-most').value || 0);
       $('qs-count').textContent = R.length ? Q.count(R.length, 'questionnaire') : 'Nothing found. Try another word, or '; if (!R.length) $('qs-count').append(el('a', { href: '../feedback.html?from=questionnaires' }, 'tell us what is missing'), '.');
@@ -66,7 +68,7 @@
     }
     let wait; const again = () => { shown = STEP; clearTimeout(wait); wait = setTimeout(draw, 90); };
     $('qs-ask').addEventListener('input', () => { again(); Q.moreText().then(again, () => {}); }); ['qs-topic', 'qs-use', 'qs-most'].forEach(i => $(i).addEventListener('change', again));
-    $('qs-more').addEventListener('click', () => { shown += STEP * 2; draw(); }); draw();
+    $('qs-more').addEventListener('click', () => { shown += STEP * 2; draw(); }); draw(); if ($('qs-ask').value) Q.moreText().then(again, () => {});
 
     async function one(id, version, guest) {
       $('qs-search').hidden = true; $('qs-all').hidden = false; const host = $('qs-one'); host.hidden = false;

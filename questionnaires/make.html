@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+<!-- PREVIOUS VERSION ON GITHUB (before typed words were kept while the list loads, 2027-01-01): https://github.com/shir-openu/PrimingToolbox/tree/before-typed-words-2027-01-01/questionnaires -->
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -101,7 +102,7 @@
     $('mk-print').addEventListener('click', () => Q.print(last, false)); $('mk-key').addEventListener('click', () => Q.print(last, true));
     $('mk-answers').addEventListener('change', () => { const a = ANSWERS[$('mk-answers').value]; $('mk-custom').hidden = !!a[1]; if (!said && a[2]) $('mk-say').value = a[2]; draw(); });
     $('mk-say').addEventListener('input', () => { said = true; draw(); }); ['mk-title', 'mk-own', 'mk-custom'].forEach(i => $(i).addEventListener('input', draw)); ['mk-result', 'mk-mix'].forEach(i => $(i).addEventListener('change', draw));
-    try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { taken = d.x || []; $('mk-title').value = d.title || ''; $('mk-own').value = d.text || ''; $('mk-answers').value = d.a || 'accurate'; $('mk-custom').value = d.c || ''; $('mk-custom').hidden = d.a !== 'custom'; $('mk-say').value = d.s || ''; $('mk-result').checked = d.r !== 0; $('mk-mix').checked = !!d.m; } } catch (e) { /* no draft */ }
+    try { const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (d) { taken = d.x || []; $('mk-title').value = $('mk-title').value || d.title || ''; $('mk-own').value = $('mk-own').value || d.text || ''; $('mk-answers').value = d.a || 'accurate'; $('mk-custom').value = d.c || ''; $('mk-custom').hidden = d.a !== 'custom'; $('mk-say').value = d.s || ''; $('mk-result').checked = d.r !== 0; $('mk-mix').checked = !!d.m; } } catch (e) { /* no draft */ }
     draw();
   })();
   </script>

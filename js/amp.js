@@ -2,6 +2,9 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before the results text said only what one run can say, 2027-01-01
+ *   https://github.com/shir-openu/PrimingToolbox/blob/08af016/js/amp.js
+ *
  *   before preview carried the recruitment ID setting, 2026-12-30
  *   https://github.com/shir-openu/PrimingToolbox/blob/16182f7/js/amp.js
  *
@@ -692,16 +695,13 @@ window.AMP = {
     }
 
     let base;
-    if (effect > 20) {
-      base = `You showed a strong AMP effect (${effect}% difference). Positive primes significantly increased pleasant judgments compared to negative primes. This indicates clear affective priming.`;
-    } else if (effect > 10) {
-      base = `You showed a moderate AMP effect (${effect}% difference). Positive primes led to more pleasant judgments than negative primes.`;
-    } else if (effect > 0) {
-      base = `You showed a small AMP effect (${effect}% difference). There was a slight tendency to rate targets as more pleasant after positive primes.`;
+    const chance = ' One person\'s judgments can differ by chance, so the average of a group says more.';
+    if (effect > 0) {
+      base = `In this run, pleasant judgments were ${effect} percentage points more frequent after positive primes than after negative ones. This is the direction that affect misattribution predicts.` + chance;
     } else if (effect > -10) {
-      base = `No clear AMP effect detected (${effect}% difference). Prime valence did not systematically influence your judgments.`;
+      base = `In this run, pleasant judgments were not more frequent after positive primes than after negative ones (${effect} percentage points).` + chance;
     } else {
-      base = `Reversed AMP effect (${effect}% difference). This unusual pattern may indicate contrast effects or strategic responding.`;
+      base = `In this run, pleasant judgments were less frequent after positive primes than after negative ones (${effect} percentage points), the opposite of what affect misattribution predicts.` + chance;
     }
 
     // The neutral baseline is the whole point of the third condition: it splits

@@ -19,3 +19,16 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+-------------------------------------------------------------------------------
+
+NOT covered by the licence above: Danit, the talking guide of this site.
+
+Her figure, her voice, her films and everything that shows, moves or places
+her: the files in intro/, js/danit_fab.js, js/danit_hello_fab.js,
+js/intro_fab.js, js/page_hands_fab.js, css/intro.css, and all that is loaded
+from https://shir-openu.github.io/real-time-conversational-realistic-avatar/
+
+Copyright (c) 2026-2027 Shir Sivroni. All rights reserved. They are here so
+that a browser can show this site. They may not be copied, changed, built
+upon or passed on without written permission.

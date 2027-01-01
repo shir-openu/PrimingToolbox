@@ -96,7 +96,7 @@ function ok(name, cond, extra) {
     ok('the missing mean is a dash, not 0.00', r.neg === '—', String(r.neg));
     ok('no effect is invented from it', r.effect === '—', String(r.effect));
     ok('it does NOT claim a strong conditioning effect',
-       !/strong evaluative conditioning/i.test(r.explanation), r.explanation.slice(0, 140));
+       !/strong evaluative conditioning|In this run/i.test(r.explanation), r.explanation.slice(0, 140));
     ok('it says which condition was missing',
        /negatively-paired/i.test(r.explanation), r.explanation.slice(0, 160));
     ok('and says why zero was the wrong answer',
@@ -125,7 +125,7 @@ function ok(name, cond, extra) {
     ok('both means reported', r.pos === '6.00' && r.neg === '3.00', r.pos + ' / ' + r.neg);
     ok('the effect is 3.00', r.effect === '3.00', String(r.effect));
     ok('and it IS interpreted as an effect',
-       /evaluative conditioning effect/i.test(r.explanation) && !/no effect can be reported/i.test(r.explanation),
+       /^In this run, .*rated more pleasant/i.test(r.explanation) && !/no effect can be reported/i.test(r.explanation),
        r.explanation.slice(0, 140));
     await p.close();
   }

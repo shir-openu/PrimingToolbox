@@ -2,6 +2,9 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before the results text said only what one run can say, 2027-01-01
+ *   https://github.com/shir-openu/PrimingToolbox/blob/08af016/js/number-priming.js
+ *
  *   before the closing screen knew whether the answers were saved, 2026-12-30
  *   https://github.com/shir-openu/PrimingToolbox/blob/acbbb26/js/number-priming.js
  *
@@ -704,16 +707,13 @@ window.NumberPriming = {
       return `Your accuracy (${accuracy}%) was below typical levels. This may indicate difficulty with the task or that responses were too fast. The priming effect cannot be reliably interpreted with low accuracy.`;
     }
 
-    if (primingEffect > 30) {
-      return `You showed a robust priming effect of ${primingEffect}ms! In the ${mode} condition, you responded faster when the prime and target were on the same side of ${ref} (congruent trials) compared to when they were on opposite sides (incongruent trials). This demonstrates that even briefly presented numbers can influence subsequent number processing.`;
-    } else if (primingEffect > 10) {
-      return `You showed a moderate priming effect of ${primingEffect}ms in the ${mode} condition. Congruent trials (prime and target both smaller or both larger than ${ref}) were responded to faster than incongruent trials. This is consistent with the classic Dehaene number priming finding.`;
-    } else if (primingEffect > 0) {
-      return `You showed a small priming effect of ${primingEffect}ms in the ${mode} condition. While the effect is in the expected direction (congruent faster than incongruent), it's smaller than typically observed. This could be due to individual differences or practice effects.`;
-    } else if (primingEffect === 0) {
-      return `No priming effect was observed (0ms difference). Response times were equal for congruent and incongruent trials in the ${mode} condition.`;
+    const chance = 'One person\'s times can differ by chance, so the average of a group says more.';
+    if (primingEffect > 10) {
+      return `In this run (${mode} condition), you responded ${primingEffect}ms faster when the prime and target were on the same side of ${ref} (congruent trials) than when they were on opposite sides (incongruent trials). This is the direction that number priming predicts. ${chance}`;
+    } else if (primingEffect > -10) {
+      return `In this run (${mode} condition), congruent and incongruent trials were answered at about the same speed (a difference of ${primingEffect}ms). ${chance}`;
     } else {
-      return `You showed a reversed priming effect of ${primingEffect}ms, with incongruent trials being faster than congruent trials. This is unusual and may reflect strategic response patterns or individual differences in number processing.`;
+      return `In this run (${mode} condition), incongruent trials were answered faster than congruent trials (a difference of ${primingEffect}ms), the opposite of what number priming predicts. ${chance}`;
     }
   },
 

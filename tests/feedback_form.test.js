@@ -313,7 +313,7 @@ async function open(browser, page, size) {
     const pages = ['index.html', 'index_fab.html', 'what-is-saved.html', 'feedback.html', 'article/abcd-framework.html', 'build/from-scratch.html', 'build/timeline.html'].concat(
       fs.readdirSync(here + 'teach').filter(f => /\.html$/.test(f)).map(f => 'teach/' + f));
     const bad = pages.filter(f => !new RegExp('<footer class="site-footer">[^]*href="' + (f.includes('/') ? '\\.\\./' : '') + 'feedback\\.html').test(fs.readFileSync(here + f, 'utf8')));
-    ok('all ' + pages.length + ' pages', pages.length === 12 && bad.length === 0, bad.join());
+    ok('all ' + pages.length + ' pages', pages.length === 13 && bad.length === 0, bad.join());
   }
 
   await browser.close();

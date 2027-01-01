@@ -61,6 +61,9 @@ In_Practice*/
 QUESTIONS*/
 *.docx
 *.pdf
+# ... but the free lesson is for everybody; the other nine are for sale and never belong here
+!teach/pack/*.pdf
+PrimingToolbox_10_Lessons*
 *.mp4
 *.ai
 *.tif

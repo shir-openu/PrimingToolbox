@@ -73,6 +73,6 @@ The ABCD framework behind the repetition/priming templates is written up in
 
 ## License
 
-[MIT](LICENSE) © Shir Sivroni
+[MIT](LICENSE) © Shir Sivroni. Danit, the talking guide, is not part of it: all rights reserved.
 
 <!-- PREVIOUS VERSION ON GITHUB (before the page with all experiments, 2027-01-01): https://github.com/shir-openu/PrimingToolbox/blob/e892107/README.md -->

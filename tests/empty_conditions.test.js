@@ -109,7 +109,7 @@ const IGNORE = /net::ERR|Failed to load resource|supabase|sheetjs|cdn\.|platform
     ok('the real mean is still shown', r.unrelated === '600', String(r.unrelated));
     ok('the effect shows as a dash, not 600', r.effect === '—', String(r.effect));
     ok('it does NOT claim a robust priming effect',
-       !/robust/i.test(r.explanation), r.explanation.slice(0, 120));
+       !/robust|In this run/i.test(r.explanation), r.explanation.slice(0, 120));
     ok('it says which condition had no usable trials',
        /no usable trials/i.test(r.explanation) && /related/i.test(r.explanation),
        r.explanation.slice(0, 160));
@@ -138,8 +138,8 @@ const IGNORE = /net::ERR|Failed to load resource|supabase|sheetjs|cdn\.|platform
     });
     ok('the related mean is reported', r.related === '500', String(r.related));
     ok('the effect is 60 ms', r.effect === '60', String(r.effect));
-    ok('and it is interpreted as a real effect',
-       /priming effect/i.test(r.explanation) && !/no usable/i.test(r.explanation),
+    ok('and the sentence says which pairs were faster in this run',
+       /^In this run, related word pairs .*faster than unrelated/i.test(r.explanation) && !/no usable/i.test(r.explanation),
        r.explanation.slice(0, 120));
     await p.close();
   }

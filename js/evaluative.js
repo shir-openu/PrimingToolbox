@@ -2,6 +2,9 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before the results text said only what one run can say, 2027-01-01
+ *   https://github.com/shir-openu/PrimingToolbox/blob/08af016/js/evaluative.js
+ *
  *   before the closing screen knew whether the answers were saved, 2026-12-30
  *   https://github.com/shir-openu/PrimingToolbox/blob/acbbb26/js/evaluative.js
  *
@@ -825,23 +828,18 @@ window.EvaluativeConditioning = {
              `so there is nothing to compare against. A missing condition is not ` +
              `a rating of zero - this scale does not go that low.`;
     }
-    if (ecEffect > 1) {
-      return `Strong evaluative conditioning effect observed. Stimuli paired with positive images/words ` +
-        `were rated significantly more pleasant (${avgPositive.toFixed(1)}) than those paired with ` +
-        `negative images/words (${avgNegative.toFixed(1)}). This demonstrates successful transfer of ` +
-        `valence through repeated pairings.`;
-    } else if (ecEffect > 0.5) {
-      return `Moderate evaluative conditioning effect observed. There was a noticeable difference in ` +
-        `pleasantness ratings between positively-paired (${avgPositive.toFixed(1)}) and negatively-paired ` +
-        `(${avgNegative.toFixed(1)}) stimuli, suggesting partial valence transfer.`;
+    const positive = avgPositive.toFixed(1), negative = avgNegative.toFixed(1);
+    const chance = 'One person\'s few ratings can differ by chance, so the average of a group says more.';
+    if (ecEffect > 0.5) {
+      return `In this run, stimuli paired with positive images/words were rated more pleasant (${positive}) than those ` +
+        `paired with negative images/words (${negative}). This is the direction that evaluative conditioning ` +
+        `predicts: liking passes on through repeated pairings. ${chance}`;
     } else if (ecEffect > 0) {
-      return `Small evaluative conditioning effect observed. The difference between positively-paired ` +
-        `(${avgPositive.toFixed(1)}) and negatively-paired (${avgNegative.toFixed(1)}) stimuli was minimal, ` +
-        `possibly due to insufficient pairings or weak US stimuli.`;
+      return `In this run, the difference between positively-paired (${positive}) and negatively-paired (${negative}) ` +
+        `stimuli was small. ${chance}`;
     } else {
-      return `No clear evaluative conditioning effect. Positively-paired stimuli (${avgPositive.toFixed(1)}) ` +
-        `were not rated more pleasant than negatively-paired ones (${avgNegative.toFixed(1)}). ` +
-        `This could indicate resistance to conditioning or other factors interfering with the effect.`;
+      return `In this run, positively-paired stimuli (${positive}) were not rated more pleasant than ` +
+        `negatively-paired ones (${negative}). ${chance}`;
     }
   },
 

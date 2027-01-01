@@ -7,6 +7,7 @@ Checked on 1 January 2027.
 
 ## Lessons for a class
 
+- [Ten longer lessons of 45 minutes](https://shir-openu.github.io/PrimingToolbox/teach/pack.html): slides, a worksheet with a quiz, a teacher's guide with all the answers and a table for the class results, around ten experiments; lesson 1 (false memory) is free, all ten cost 5 US dollars; the experiments themselves are free
 - [All lessons](https://shir-openu.github.io/PrimingToolbox/teach/): four experiments with a lesson plan of about 15 minutes and a worksheet to print, for AP, IB, A-level and introductory psychology
 - [Stroop task](https://shir-openu.github.io/PrimingToolbox/teach/stroop.html)
 - [Semantic priming](https://shir-openu.github.io/PrimingToolbox/teach/semantic-priming.html)

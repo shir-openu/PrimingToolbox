@@ -2,6 +2,9 @@
  * PREVIOUS VERSIONS ON GITHUB, newest first. Every change to this file adds a
  * line here, so any earlier state can be recovered if something goes wrong.
  *
+ *   before the results text said only what one run can say, 2027-01-01
+ *   https://github.com/shir-openu/PrimingToolbox/blob/08af016/js/semantic.js
+ *
  *   before the closing screen knew whether the answers were saved, 2026-12-30
  *   https://github.com/shir-openu/PrimingToolbox/blob/acbbb26/js/semantic.js
  *
@@ -645,26 +648,18 @@ window.Semantic = {
         'never run. Nothing is wrong with the data that IS here - there is simply nothing ' +
         'to compare it against.';
     }
-    if (primingEffect > 30) {
-      return `You showed a robust semantic priming effect of ${primingEffect}ms. ` +
-        `Related word pairs (${relatedRT}ms) were recognized significantly faster than ` +
-        `unrelated pairs (${unrelatedRT}ms). This suggests strong automatic spreading ` +
-        `activation in your semantic memory - when you saw a prime word like "DOCTOR", ` +
-        `it pre-activated related concepts like "NURSE", making them easier to recognize.`;
-    } else if (primingEffect > 10) {
-      return `You showed a modest semantic priming effect of ${primingEffect}ms. ` +
-        `Related pairs (${relatedRT}ms) were faster than unrelated pairs (${unrelatedRT}ms). ` +
-        `This demonstrates the typical facilitation effect where semantically related ` +
-        `words prime each other through spreading activation.`;
+    const chance = 'One person\'s times can differ by chance, so the average of a group says more.';
+    if (primingEffect > 10) {
+      return `In this run, related word pairs (${relatedRT}ms) were recognized faster than unrelated pairs ` +
+        `(${unrelatedRT}ms), a difference of ${primingEffect}ms. This is the direction that semantic priming ` +
+        `predicts: a prime word like "DOCTOR" activates related concepts like "NURSE", which makes them ` +
+        `easier to recognize. ${chance}`;
     } else if (primingEffect > -10) {
-      return `Your priming effect (${primingEffect}ms) was close to zero. ` +
-        `Related pairs (${relatedRT}ms) and unrelated pairs (${unrelatedRT}ms) ` +
-        `were processed at similar speeds. This could be due to strategic processing ` +
-        `or the short SOA used in this version.`;
+      return `In this run, related pairs (${relatedRT}ms) and unrelated pairs (${unrelatedRT}ms) ` +
+        `were recognized at about the same speed (a difference of ${primingEffect}ms). ${chance}`;
     } else {
-      return `Interestingly, you showed a reversed priming effect (${primingEffect}ms). ` +
-        `Unrelated pairs (${unrelatedRT}ms) were actually faster than related pairs (${relatedRT}ms). ` +
-        `This unusual pattern might reflect inhibition or expectancy violation effects.`;
+      return `In this run, unrelated pairs (${unrelatedRT}ms) were faster than related pairs (${relatedRT}ms), ` +
+        `a difference of ${primingEffect}ms, the opposite of what semantic priming predicts. ${chance}`;
     }
   },
 
